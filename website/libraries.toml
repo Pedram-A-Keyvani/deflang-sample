@@ -5,7 +5,7 @@ api = { from = "https://github.com/Pedram-A-Keyvani/deflang-lib.git#api", versio
 checks = { from = "https://github.com/Pedram-A-Keyvani/deflang-lib.git#checks", version = "0.1.0", global = true }
 comparison = { from = "https://github.com/Pedram-A-Keyvani/deflang-lib.git#comparison", version = "0.1.0", global = true }
 console = { from = "https://github.com/Pedram-A-Keyvani/deflang-lib.git#console", version = "0.1.0", global = true }
-core = { from = "https://github.com/Pedram-A-Keyvani/deflang-lib.git#core", version = "0.1.1", global = true }
+core = { from = "https://github.com/Pedram-A-Keyvani/deflang-lib.git#core", version = "0.2.0", global = true }
 entry = { from = "https://github.com/Pedram-A-Keyvani/deflang-lib.git#entry", version = "0.1.0", global = true }
 errors = { from = "https://github.com/Pedram-A-Keyvani/deflang-lib.git#errors", version = "0.1.0", global = true }
 files = { from = "https://github.com/Pedram-A-Keyvani/deflang-lib.git#files", version = "0.1.0", global = true }

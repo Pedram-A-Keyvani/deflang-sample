@@ -1293,7 +1293,7 @@ class TestKernel(unittest.TestCase):
         self.assertIn("upper", self.e["language"])
         for lines, message in [
             (["language two words"], "an entry is its kind and a one-word name"),
-            (["language odd", "    color red"], "language odd has no field 'color' \\(its fields are: does, editor, hook, replaces\\)"),
+            (["language odd", "    color red"], "language odd has no field 'color' \\(its fields are: adapter, does, editor, hook, replaces\\)"),
             (["modifier odd", "    does"], "`does` says the language of its body: does in def, does in python"),
             (["modifier odd", "    does in nothing"], "does in nothing: there is no language nothing yet"),
             (["modifier odd", "    applies to name"], "modifier odd has no field 'applies'"),
