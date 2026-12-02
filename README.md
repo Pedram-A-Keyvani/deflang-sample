@@ -53,6 +53,9 @@ python3 -m unittest discover -s tests
 
 The tests use the sibling `deflang-lib` checkout directly and need no network.
 
+- `tests/test_differential.py`: the same programs, interpreted and compiled, must print
+  the same, fail the same and exit the same. `python3 tests/bench_compiled.py` times
+  the programs a native executable has to be measured on.
 - `tests/test_execute.py`: the language, the libraries and the samples.
 - `tests/test_examples.py`: every `// Example:` in the libraries and samples is run,
   and checked against its result.
