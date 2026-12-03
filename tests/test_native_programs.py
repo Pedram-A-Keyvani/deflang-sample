@@ -114,7 +114,7 @@ class TestNativePrograms(unittest.TestCase):
         self.assertEqual(self.native(down).output, "0\n")
 
     def test_what_is_not_compiled_fails_the_build(self):
-        for program, reason in (("say 2.5 rounded\n", "the word `A0 rounded`"),
+        for program, reason in (("say average of [1, 2]\n", "the word `average of A0`"),
                                 ("x is 1\nsay x\n    say x\n", "an indented line"),
                                 ("def shout A0\n    say A0\n        say A0\n\nshout 1\n", "is nested under another"),
                                 ("def after A0\n    for each n in numbers from 1 to A0 : say n\n    n\n\nafter 2\n",
