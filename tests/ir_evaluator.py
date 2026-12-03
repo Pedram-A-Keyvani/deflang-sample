@@ -76,4 +76,7 @@ class TreeEvaluator:
                 arguments.append(Line(argument["kept"], Path(file) if file else None))
             else:
                 arguments.append(self.evaluate(argument))
-        return self.engine.call(self.definitions[node["call"]], arguments, node["text"])
+        variables = self.engine._variables
+        places = {number: (variables, argument["name"]) for number, argument in enumerate(node["arguments"])
+                  if argument.get("name") in variables}
+        return self.engine.call(self.definitions[node["call"]], arguments, node["text"], places)

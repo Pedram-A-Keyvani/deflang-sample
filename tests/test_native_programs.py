@@ -67,6 +67,23 @@ class TestNativePrograms(unittest.TestCase):
         self.same('use core\ndef quiet A0\n    x is A0\n\ndef last A0\n    A0 + 1\n    y is 2\n\n'
                   'def spoken A0\n    say A0\n\nquiet 1\nlast 5\nspoken 3\nsay quiet 2\n')
 
+    def test_setting_an_argument_sets_the_variable_given(self):
+        found = self.same('use core\ndef increase A0 by A1\n    A0 is A0 + A1\n\n'
+                          'def twice raise A0\n    increase A0 by 1\n    increase A0 by 1\n\n'
+                          'def halve A0\n    A0 is A0 / 2\n\n'
+                          'def name A0\n    A0 is "done"\n\n'
+                          'def count A0 into A1\n    for each A1 in numbers from 1 to A0 : A1 + 0\n\n'
+                          'def countdown A0\n    A0 is A0 - 1\n    0 if A0 < 1 otherwise countdown A0\n\n'
+                          'x is 12\nincrease x by 3\nsay x\ntwice raise x\nsay x\nhalve x\nsay x\nhalve x\nsay x\n'
+                          'increase 12 by 3\nincrease x + 0 by 1\nsay x\nname x\nsay x\n'
+                          'last is 0\ncount 4 into last\nsay last\nn is 20\ncountdown n\nsay n\n')
+        self.assertEqual(found.output.split(), ["15", "17", "8.5", "4.25", "4.25", "done", "4", "0", "0"])
+
+    def test_one_variable_given_twice_to_a_def_that_sets_it_is_refused(self):
+        found = self.native("use core\ndef move A0 to A1\n    A1 is A0 + 1\n\nx is 1\nmove x to x\n")
+        self.assertEqual(found.exit, 1)
+        self.assertIn("one variable given twice", found.errors)
+
     def test_errors_show_the_words_written(self):
         for program in ("def broken A0\n    A0 / 0\n\nbroken 1\n",
                         'def twice A0\n    A0 + A0\n\nsay "before"\ntwice "it\'s"\n',
