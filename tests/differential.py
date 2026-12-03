@@ -27,11 +27,11 @@ class Outcome:
     exit: int
 
 
-def _deflang(folder: Path, *arguments) -> Outcome:
+def _deflang(folder: Path, *arguments, typed: str = "") -> Outcome:
     environment = dict(os.environ, PYTHONPATH=str(interpreter.INTERPRETER.parent),
                        PYTHONDONTWRITEBYTECODE="1")
     done = subprocess.run([sys.executable, "-m", "deflang", *arguments], cwd=folder, env=environment,
-                          capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL)
+                          capture_output=True, text=True, timeout=120, input=typed)
 
     def plain(text):
         return _COLOR.sub("", text).replace(str(folder), "<program>")
@@ -39,27 +39,27 @@ def _deflang(folder: Path, *arguments) -> Outcome:
     return Outcome(plain(done.stdout), plain(done.stderr), done.returncode)
 
 
-def reference(folder: Path) -> Outcome:
-    return _deflang(folder, "run", "--interpreter", ".")
+def reference(folder: Path, typed: str = "") -> Outcome:
+    return _deflang(folder, "run", "--interpreter", ".", typed=typed)
 
 
-def build(folder: Path) -> Outcome:
+def build(folder: Path, typed: str = "") -> Outcome:
     compiled = _deflang(folder, "compile", ".")
     if compiled.exit or not (folder / "build" / "main.defbuild").is_file():
         return compiled  # a program that cannot be built differs, unless it fails the same way
-    return _deflang(folder, "run", "--compiled", ".")
+    return _deflang(folder, "run", "--compiled", ".", typed=typed)
 
 
 NATIVE_COMPILER = interpreter.INTERPRETER / "native" / "compiler" / "target" / "release" / "deflang-native"
 
 
-def native(folder: Path) -> Outcome:
+def native(folder: Path, typed: str = "") -> Outcome:
     compiled = _deflang(folder, "compile", "--native", ".")
     executable = folder / "build" / "main"
     if compiled.exit or not executable.is_file():
         return compiled
     done = subprocess.run([str(executable)], cwd=folder, capture_output=True, text=True, timeout=120,
-                          stdin=subprocess.DEVNULL, env={"DEFLANG_COUNT_OBJECTS": "1"})
+                          input=typed, env={"DEFLANG_COUNT_OBJECTS": "1"})
     errors = done.stderr
     if not done.returncode:  # a finished program leaves no object it made; a count that stays differs
         errors = errors.replace("objects left: 0\n", "", 1)
@@ -69,17 +69,19 @@ def native(folder: Path) -> Outcome:
 RUNNERS = {"build": build}
 
 
-def outcomes(files: dict, libraries=("core",), runners=RUNNERS) -> dict:
+def outcomes(files: dict, libraries=("core",), runners=RUNNERS, typed: str = "") -> dict:
     """{runner: Outcome} of the program `files` ({name: text}), the reference included.
-    Each runner gets a fresh folder, so none sees what another wrote."""
+    Each runner gets a fresh folder, so none sees what another wrote, and is given
+    `typed` as its input."""
     found = {}
     for name, runner in {"reference": reference, **runners}.items():
         folder = Path(tempfile.mkdtemp(prefix="deflang-differential-")).resolve()
         try:
             interpreter.link_libraries(folder, *libraries)
             for file, text in files.items():
+                (folder / file).parent.mkdir(parents=True, exist_ok=True)
                 (folder / file).write_text(text)
-            found[name] = runner(folder)
+            found[name] = runner(folder, typed)
         finally:
             shutil.rmtree(folder, ignore_errors=True)
     return found
