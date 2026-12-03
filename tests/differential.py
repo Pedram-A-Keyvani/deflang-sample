@@ -1,8 +1,8 @@
 """Run one program two ways and see that nothing differs.
 
 The reference is the interpreter. Every other runner must print the same, report
-the same errors and exit the same. Today the only other runner is `compile` and
-`run --compiled`; a native executable is added to RUNNERS when there is one.
+the same errors and exit the same. The other runners are `compile` with
+`run --compiled`, and, for the programs it can compile, `compile --native`.
 """
 import os
 import re
@@ -50,14 +50,27 @@ def build(folder: Path) -> Outcome:
     return _deflang(folder, "run", "--compiled", ".")
 
 
+NATIVE_COMPILER = interpreter.INTERPRETER / "native" / "compiler" / "target" / "release" / "deflang-native"
+
+
+def native(folder: Path) -> Outcome:
+    compiled = _deflang(folder, "compile", "--native", ".")
+    executable = folder / "build" / "main"
+    if compiled.exit or not executable.is_file():
+        return compiled
+    done = subprocess.run([str(executable)], cwd=folder, capture_output=True, text=True, timeout=120,
+                          stdin=subprocess.DEVNULL, env={})
+    return Outcome(done.stdout, done.stderr, done.returncode)
+
+
 RUNNERS = {"build": build}
 
 
-def outcomes(files: dict, libraries=("core",)) -> dict:
+def outcomes(files: dict, libraries=("core",), runners=RUNNERS) -> dict:
     """{runner: Outcome} of the program `files` ({name: text}), the reference included.
     Each runner gets a fresh folder, so none sees what another wrote."""
     found = {}
-    for name, runner in {"reference": reference, **RUNNERS}.items():
+    for name, runner in {"reference": reference, **runners}.items():
         folder = Path(tempfile.mkdtemp(prefix="deflang-differential-")).resolve()
         try:
             interpreter.link_libraries(folder, *libraries)

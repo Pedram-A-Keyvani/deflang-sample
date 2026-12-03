@@ -58,6 +58,8 @@ The tests use the sibling `deflang-lib` checkout directly and need no network.
   the programs a native executable has to be measured on.
 - `tests/test_ir_bodies.py`: the IR's trees of `def` bodies, evaluated by
   `tests/ir_evaluator.py`, must give what the interpreter gives.
+- `tests/test_native_programs.py`: native executables against the interpreter. It is
+  skipped until the interpreter's `native/compiler` is built.
 - `tests/test_execute.py`: the language, the libraries and the samples.
 - `tests/test_examples.py`: every `// Example:` in the libraries and samples is run,
   and checked against its result.
