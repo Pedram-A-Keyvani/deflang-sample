@@ -67,6 +67,21 @@ class TestKeeping(unittest.TestCase):
         self.assertEqual(self.says('def count down A0\n    left is A0\n    left is left - 1\n    left\n\n'
                                    'n is 5\nsay count down n\nsay n\n'), ["4", "5"])
 
+    def test_a_loop_name_is_the_item_itself(self):
+        self.assertEqual(self.says('shelf is [1, 2]\nbox is 0\nfor each box in shelf : box is box * 10\n'
+                                   'say shelf\nsay box\n'),
+                         ["[10, 20]", "20"])
+        self.assertEqual(self.says('def raise it A0\n    A0 is A0 + 1\n\nshelf is [1, 2]\nbox is 0\n'
+                                   'for each box in shelf : raise it box\nsay shelf\n'),
+                         ["[2, 3]"])
+        self.assertEqual(self.says('shelf is ["a"]\nbox is 0\nfor each box in shelf : shelf is ["b"]\n'
+                                   'say shelf\nsay box\n'),
+                         ["['b']", "a"])
+
+    def test_a_list_written_in_a_line_is_new_each_time(self):
+        self.assertEqual(self.says('def grow A0\n    add 9 to A0\n    A0\n\nsay grow [1]\nsay grow [1]\n'),
+                         ["[1, 9]", "[1, 9]"])
+
 
 if __name__ == "__main__":
     unittest.main()

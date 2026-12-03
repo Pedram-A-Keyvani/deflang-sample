@@ -59,8 +59,11 @@ def native(folder: Path) -> Outcome:
     if compiled.exit or not executable.is_file():
         return compiled
     done = subprocess.run([str(executable)], cwd=folder, capture_output=True, text=True, timeout=120,
-                          stdin=subprocess.DEVNULL, env={})
-    return Outcome(done.stdout, done.stderr, done.returncode)
+                          stdin=subprocess.DEVNULL, env={"DEFLANG_COUNT_OBJECTS": "1"})
+    errors = done.stderr
+    if not done.returncode:  # a finished program leaves no object it made; a count that stays differs
+        errors = errors.replace("objects left: 0\n", "", 1)
+    return Outcome(done.stdout, errors, done.returncode)
 
 
 RUNNERS = {"build": build}
