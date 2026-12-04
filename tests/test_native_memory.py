@@ -44,9 +44,9 @@ class TestNativeMemory(unittest.TestCase):
 
     def test_names_and_defs(self):
         programs = dict(memory_programs.NAMES_AND_DEFS)
-        # the interpreter gives up far sooner, and names `language def`
-        found = both(programs.pop("forever"))[1]
-        self.assertEqual((found.exit, found.errors), (1, "'go \"a\"' never finishes (it keeps matching itself)\n"))
+        reference, native = both(programs.pop("forever"))
+        self.assertEqual((native.exit, native.errors), (1, "'go \"a\"' never finishes (it keeps matching itself)\n"))
+        self.assertEqual(native, reference)
         self.assertEqual(both(programs.pop("inline-error"))[0].exit, 1)
         self.all_same(programs, 0)
 

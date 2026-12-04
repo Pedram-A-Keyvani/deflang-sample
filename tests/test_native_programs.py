@@ -107,7 +107,6 @@ class TestNativePrograms(unittest.TestCase):
         self.same("use core\n9223372036854775806 + 1\nfor each n in numbers from 9223372036854775806 to 9223372036854775807 : say n\n")
 
     def test_calls_that_never_finish(self):
-        # the interpreter gives up far sooner, and names `language def`
         found = self.native("use core\ndef forever A0\n    forever A0\n\nforever 3\n")
         self.assertEqual((found.exit, found.errors), (1, "'forever 3' never finishes (it keeps matching itself)\n"))
         down = "use core\ndef down A0\n    less is A0 - 1\n    0 if A0 < 1 otherwise down less\n\nsay down 9000\n"
