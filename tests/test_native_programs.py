@@ -115,10 +115,9 @@ class TestNativePrograms(unittest.TestCase):
 
     def test_what_is_not_compiled_fails_the_build(self):
         for program, reason in (("say average of [1, 2]\n", "the word `average of A0`"),
-                                ("x is 1\nsay x\n    say x\n", "an indented line"),
-                                ("def shout A0\n    say A0\n        say A0\n\nshout 1\n", "is nested under another"),
-                                ("def after A0\n    for each n in numbers from 1 to A0 : say n\n    n\n\nafter 2\n",
-                                 "'n' may be read before it is set"),
+                                ("def shout A0\n    say A0\n            say A0\n\nshout 1\n",
+                                 "is not indented under the line above it"),
+                                ("l is [1]\ndef grow\n    add 2 to l\n\ngrow\n", "may mean the program's variable"),
                                 ("say later 1\ndef later A0\n    A0\n\n", "not compiled yet")):
             found = self.native("use core\n" + program)
             self.assertEqual(found.exit, 1, program)

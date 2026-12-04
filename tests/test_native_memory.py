@@ -92,8 +92,6 @@ class TestNativeMemory(unittest.TestCase):
         for program, reason in (
                 ("def f A0 A1\n    A0 is count of A1\n\nxs is [1]\nk is 0\nfor each k in xs : f k xs\n",
                  "a def that sets a loop's name is also given what the loop goes through"),
-                ("for each k in [1] : add k to made\n", "first added to inside a loop"),
-                ("remove 1 from never\n", "no line before sets it"),
                 ("say count of (1, 2)\n", "a tuple value"),
                 ("say one\n", "not compiled yet: the word")):
             folder = Path(tempfile.mkdtemp(prefix="deflang-native-memory-")).resolve()

@@ -25,6 +25,13 @@ class Words(str):
 _MARK = "\x00tree "  # stands for a body line whose tree is to be evaluated
 
 
+def _marks(index, lines, step, path=(), indent=""):
+    """A mark for each line, indented as the line is."""
+    for number, line in enumerate(lines):
+        yield f"{indent}{_MARK}{index} " + " ".join(map(str, (*path, number)))
+        yield from _marks(index, line.get("lines", ()), step, (*path, number), indent + step)
+
+
 class TreeEvaluator:
     def __init__(self, engine, ir: dict):
         self.engine = engine
@@ -37,6 +44,7 @@ class TreeEvaluator:
     def __enter__(self):
         engine = self.engine
         self._run_lines, self._run = engine.run_lines, engine.run
+        read_line = engine._line
 
         def run_lines(text, definition=None):
             index = self.ids.get(id(definition))
@@ -44,23 +52,30 @@ class TreeEvaluator:
             if body is None or "lines" not in body:
                 return self._run_lines(text, definition)
             self.bodies_run += 1
-            marks = "\n".join(f"{_MARK}{index} {number}" for number in range(len(body["lines"])))
-            return self._run_lines(marks, definition)
+            marks = _marks(index, body["lines"], " " * definition.indent)
+            return self._run_lines("\n".join(marks), definition)
 
         def run(code, hooks=()):
             if isinstance(code, Words) and code.tree is not None:
                 self.words_run += 1
                 return self.evaluate(code.tree)
-            if isinstance(code, str) and code.startswith(_MARK):
-                index, number = map(int, code[len(_MARK):].split())
-                return self.evaluate(self.records[index]["tree"]["lines"][number]["tree"])
             return self._run(code, hooks)
 
-        engine.run_lines, engine.run = run_lines, run
+        def line(text, level, hooks):
+            # the interpreter does what it does around a line: its level and its answer
+            if text.startswith(_MARK):
+                index, *path = map(int, text[len(_MARK):].split())
+                found = {"lines": self.records[index]["tree"]["lines"]}
+                for number in path:
+                    found = found["lines"][number]
+                return self.evaluate(found["tree"]), False
+            return read_line(text, level, hooks)
+
+        engine.run_lines, engine.run, engine._line = run_lines, run, line
         return self
 
     def __exit__(self, *exception):
-        del self.engine.run_lines, self.engine.run
+        del self.engine.run_lines, self.engine.run, self.engine._line
 
     def evaluate(self, node):
         if "literal" in node:

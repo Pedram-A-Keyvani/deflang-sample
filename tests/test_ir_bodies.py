@@ -96,14 +96,28 @@ class TestBodyTrees(unittest.TestCase):
         engine, ir = self.load(
             "use core\n\nlimit is 3\n"
             "def under the limit A0\n    A0 < limit\n\n"
-            "def asked A0\n    A0 > 1\n        say A0\n\n"
+            "def jumps A0\n    A0 > 1 ?\n            say A0\n\n"
             "def[written] quoted A0\n    A0\n\n"
             "def imports\n    use math\n\n")
         for source, reason in (("under the limit A0", "reads 'limit'"),
-                               ("asked A0", "line 2 is nested"),
+                               ("jumps A0", "line 2 is not indented under the line above it"),
                                ("quoted A0", "keeps its arguments' words"),
                                ("imports", "is a statement")):
             self.assertIn(reason, self.body(engine, ir, source).get("unsupported", ""), source)
+
+    def test_lines_under_a_line_are_in_it(self):
+        engine, ir = self.load("use core\n\ndef grade A0\n    A0 > 5 ?\n        A0 > 8 ?\n            \"top\"\n"
+                               "        \"high\"\n    is not ?\n        \"low\"\n\n")
+        lines = self.body(engine, ir, "grade A0")["lines"]
+        self.assertEqual([line["text"] for line in lines], ["A0 > 5 ?", "is not ?"])
+        self.assertEqual([line["text"] for line in lines[0]["lines"]], ["A0 > 8 ?", '"high"'])
+        self.assertEqual([line["text"] for line in lines[0]["lines"][0]["lines"]], ['"top"'])
+        with TreeEvaluator(engine, ir) as trees:
+            found = [engine._parser.parse(f"grade {n}").evaluate(engine) for n in (9, 7, 1)]
+        self.assertEqual((found, trees.bodies_run), (["high", "high", "low"], 3))
+        lines[0]["lines"][0]["lines"] = [{"text": "x"}]
+        with self.assertRaisesRegex(DefException, "invalid body tree"):
+            validate_ir(ir)
 
     def test_an_error_is_the_interpreters(self):
         program = "use core\n\ndef broken A0\n    A0 / 0\n\n"
