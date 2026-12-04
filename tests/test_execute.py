@@ -36,6 +36,63 @@ class DefTest(unittest.TestCase):
         return result
 
 
+class TestAnswerLifetime(DefTest):
+    """An answer lasts for one more line on its level."""
+
+    def setUp(self):
+        super().setUp()
+        self.said = []
+        self.e = Execute(output=self.said.append)
+        self.e.program_dir = LIBRARY_PROGRAM
+        self.e.run("use core")
+
+    def printed(self, *lines):
+        self.run_lines(*lines)
+        return self.said
+
+    def assert_undefined(self, *lines):
+        with self.assertRaisesRegex(DefException, '"answer" is not defined'):
+            self.printed(*lines)
+
+    def test_is_not_follows_a_question_and_its_lines(self):
+        self.assertEqual(self.printed("1 > 2 ?", "    say 1", "is not ?", "    say 2", "is not ?", "    say 3"), ["2"])
+
+    def test_a_line_between_forgets_the_answer(self):
+        self.assert_undefined("1 > 0 ?", "    say 1", "say 2", "is not ?")
+        self.assertEqual(self.said, ["1", "2"])
+
+    def test_there_is_none_at_first(self):
+        self.assert_undefined("is not ?")
+
+    def test_indented_lines_start_without_one(self):
+        self.assert_undefined("1 > 0 ?", "    is not ?")
+        self.assert_undefined("1 > 0 ?", "    1 > 0 ?", "1 > 0 ?", "    is not ?")
+
+    def test_no_lines_under_a_line_that_left_none(self):
+        for above in (["say 1"], ["1 > 0 ?", "say 1"]):
+            with self.assertRaisesRegex(DefException, "left no answer: say 2"):
+                self.printed(*above, "    say 2")
+
+    def test_a_statement_between_changes_nothing(self):
+        self.assertEqual(self.printed("1 > 2 ?", "use core", "// a comment", "", "is not ?", "    say 1"), ["1"])
+
+    def test_a_def_gives_its_last_answer(self):
+        self.assertEqual(self.printed("def A0 is big ?", "    A0 > 5 ?", "9 is big ?", "    say 1",
+                                      "is not ?", "    say 2", "3 is big ?", "is not ?", "    say 3"), ["1", "3"])
+
+    def test_a_def_keeps_its_other_questions(self):
+        self.assert_undefined("def noisy", "    1 > 0 ?", "    say 1", "1 > 0 ?", "noisy", "is not ?")
+
+    def test_a_def_starts_without_one(self):
+        self.assert_undefined("def otherwise ?", "    is not ?", "1 > 0 ?", "otherwise ?")
+
+    def test_a_written_def_reads_the_calling_lines(self):
+        self.assertEqual(self.printed("def[written] otherwise ?", "    is not ?", "1 > 2 ?", "otherwise ?", "    say 1"), ["1"])
+
+    def test_a_written_def_without_a_question_keeps_none(self):
+        self.assert_undefined("def[written] quiet", "    say 1", "1 > 0 ?", "quiet", "is not ?")
+
+
 class TestMath(DefTest):
     def test_basic_operators(self):
         self.assertEqual(self.run_lines("2 + 3"), 5)
