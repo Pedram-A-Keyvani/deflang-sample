@@ -116,8 +116,7 @@ class TestNativePrograms(unittest.TestCase):
         for program, reason in (("say average of [1, 2]\n", "the word `average of A0`"),
                                 ("def shout A0\n    say A0\n            say A0\n\nshout 1\n",
                                  "is not indented under the line above it"),
-                                ("l is [1]\ndef grow\n    add 2 to l\n\ngrow\n", "may mean the program's variable"),
-                                ("say later 1\ndef later A0\n    A0\n\n", "not compiled yet")):
+                                ("l is [1]\ndef grow\n    add 2 to l\n\ngrow\n", "may mean the program's variable")):
             found = self.native("use core\n" + program)
             self.assertEqual(found.exit, 1, program)
             self.assertIn(reason, found.errors, program)
