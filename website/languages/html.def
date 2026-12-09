@@ -1,10 +1,10 @@
 // `html NAME`, and the lines below it, make a word that gives those lines as one text.
 // Blank lines, and lines that start with //, are left out.
 language html
-    on define in c
+    hook define
         self->word->does = CCODE;
         self->word->reads = BODY_VERSIONS;
-    on body in c
+    hook body
         Line *header = self->word->line;
         if (self->word->takes) fail(header, "a block of text takes no arguments");
         Text code = {0};
