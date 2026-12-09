@@ -1,7 +1,5 @@
-use core
-use def/table
-
-// run with:  def-lang run times-table
+use console
+use table
 
 give number
 times table of number

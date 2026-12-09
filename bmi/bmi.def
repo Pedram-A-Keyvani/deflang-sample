@@ -1,5 +1,7 @@
-argument is A
-comment is //
+use languages
+use forms
+use comparison
+use math
 
 // BMI is weight (kg) divided by height (m) squared
 
