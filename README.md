@@ -14,27 +14,29 @@ Sample programs in def-lang, for the compiler in
 
 ## Running a sample
 
-Put the three repositories side by side, then build the compiler (it needs `make` and `gcc`):
+Install the compiler (it needs Linux, `git`, `make` and `gcc`), and get the samples beside it:
 
 ```console
 git clone https://github.com/Pedram-A-Keyvani/deflang-c.git
 git clone https://github.com/Pedram-A-Keyvani/deflang-lib.git
 git clone https://github.com/Pedram-A-Keyvani/deflang-sample.git
-make -C deflang-c
+make -C deflang-c install
 ```
 
-Run a sample folder (it starts at `main.def`), or build an executable from it:
+`~/.local/bin` must be on your PATH. Then, in `deflang-sample`, every command is
+`deflang COMMAND PROGRAM`:
 
 ```console
-cd deflang-sample
-../deflang-c/deflang run hello-world
-../deflang-c/deflang build bmi bmi-app && ./bmi-app
+deflang run hello-world
+deflang run bmi
+deflang build bmi bmi-app
 ```
 
 A benchmark reads its size, or its text, from the input:
 
 ```console
-../deflang-c/deflang build benchmarks/fib.def fib && echo 35 | ./fib
+deflang build benchmarks/fib.def fib-app
+echo 35 | ./fib-app
 ```
 
 ## Samples for the older interpreter
