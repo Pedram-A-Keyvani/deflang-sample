@@ -1,6 +1,6 @@
-use language/html
-use language/javascript
-use language/css
+use languages/html
+use languages/javascript
+use languages/css
 
 argument is A
 comment is //

@@ -1,5 +1,5 @@
-use language/html
-use language/css
+use languages/html
+use languages/css
 
 argument is A
 comment is //
