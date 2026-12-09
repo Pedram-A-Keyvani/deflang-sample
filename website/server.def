@@ -1,8 +1,8 @@
 // A web server for this computer only (127.0.0.1), answering one request at a time.
-use deflang-lib/languages
-use deflang-lib/statements
-use deflang-lib/flags
-use deflang-lib/numbers
+use lib/languages
+use lib/statements
+use lib/flags
+use lib/numbers
 
 cshared
     #include <netinet/in.h>

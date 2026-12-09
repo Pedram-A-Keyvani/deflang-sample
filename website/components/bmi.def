@@ -1,13 +1,13 @@
 use languages/html
 use languages/css
-use deflang-lib/languages
-use deflang-lib/text
-use deflang-lib/forms
-use deflang-lib/comparison
-use deflang-lib/logic
-use deflang-lib/math
-use deflang-lib/kinds
-use deflang-lib/tables
+use lib/languages
+use lib/text
+use lib/forms
+use lib/comparison
+use lib/logic
+use lib/math
+use lib/kinds
+use lib/tables
 use server
 
 // The BMI calculator: def-lang works it out, from a height in m or cm.

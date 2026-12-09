@@ -1,0 +1,3 @@
+use lib/console
+
+say "Hello world!"

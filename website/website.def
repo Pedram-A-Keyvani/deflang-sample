@@ -1,21 +1,23 @@
 // A website, as a program: run it with `deflang run website`, then open http://localhost:8000
+// (another port: `PORT=9000 deflang run website`)
 //
-//   main.def            the addresses it answers
+//   website.def         the addresses it answers
 //   page.def            the one page: its HTML, style and script, and the views in it
 //   components/         one file per view: its HTML, style, script and data
 //   server.def          the web server words
 //   languages/          `html`, `css` and `javascript` blocks
 
-use deflang-lib/languages
-use deflang-lib/forms
-use deflang-lib/comparison
-use deflang-lib/logic
-use deflang-lib/console
-use deflang-lib/joined
-use deflang-lib/text
-use deflang-lib/lists
-use deflang-lib/tables
-use deflang-lib/formats
+use lib/languages
+use lib/forms
+use lib/comparison
+use lib/logic
+use lib/console
+use lib/joined
+use lib/text
+use lib/lists
+use lib/tables
+use lib/formats
+use lib/math
 use server
 use page
 use components/home
@@ -42,6 +44,7 @@ def answer ADDRESS with PAGE
     send body typed type
 
 page is the whole page
-say "open http://localhost:8000 (Ctrl+C stops it)"
+port is (the environment "PORT" or else "8000") as a number
+say "open http://localhost:" port " (Ctrl+C stops it)"
 repeat while true
-    answer (the next request on port 8000) with page
+    answer (the next request on port port) with page

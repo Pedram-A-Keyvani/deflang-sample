@@ -1,3 +1,0 @@
-use deflang-lib/console
-
-say "Hello world!"

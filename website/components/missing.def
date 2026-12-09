@@ -1,8 +1,8 @@
 use languages/html
 use languages/css
-use deflang-lib/languages
-use deflang-lib/text
-use deflang-lib/forms
+use lib/languages
+use lib/text
+use lib/forms
 
 // Shown for an address the app doesn't know (path="*" means any other address).
 html missing view

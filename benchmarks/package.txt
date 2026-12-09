@@ -1,2 +1,1 @@
-package benchmarks
-needs github.com/Pedram-A-Keyvani/deflang-lib v0.1.0
+needs github.com/Pedram-A-Keyvani/deflang-lib v0.1.0 as lib

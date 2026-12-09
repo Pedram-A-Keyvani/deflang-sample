@@ -1,11 +1,11 @@
 // Two cards, each from 1 to 14. One card of 11 counts as 1. Over 21 loses.
 
-use deflang-lib/forms
-use deflang-lib/console
-use deflang-lib/math
-use deflang-lib/comparison
-use deflang-lib/logic
-use deflang-lib/errors
+use lib/forms
+use lib/console
+use lib/math
+use lib/comparison
+use lib/logic
+use lib/errors
 
 say "Your two cards, from 1 to 14:"
 give first

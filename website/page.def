@@ -1,8 +1,8 @@
-use deflang-lib/languages
-use deflang-lib/forms
-use deflang-lib/joined
-use deflang-lib/lists
-use deflang-lib/text
+use lib/languages
+use lib/forms
+use lib/joined
+use lib/lists
+use lib/text
 use languages/html
 use languages/css
 use languages/javascript

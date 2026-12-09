@@ -1,7 +1,7 @@
 // `css NAME` is written as `html NAME` is: the lines below it are the style sheet.
 use html
-use deflang-lib/kernel
-use deflang-lib/forms
-use deflang-lib/tables
+use lib/kernel
+use lib/forms
+use lib/tables
 
 kernel["languages"]["css"] is "html"

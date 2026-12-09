@@ -1,12 +1,12 @@
 use languages/html
 use languages/css
-use deflang-lib/languages
-use deflang-lib/text
-use deflang-lib/statements
-use deflang-lib/forms
-use deflang-lib/math
-use deflang-lib/tables
-use deflang-lib/time
+use lib/languages
+use lib/text
+use lib/statements
+use lib/forms
+use lib/math
+use lib/tables
+use lib/time
 
 // The front page: counts the visit and shows the time.
 html home view

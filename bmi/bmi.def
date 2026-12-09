@@ -1,7 +1,7 @@
-use deflang-lib/languages
-use deflang-lib/forms
-use deflang-lib/comparison
-use deflang-lib/math
+use lib/languages
+use lib/forms
+use lib/comparison
+use lib/math
 
 // BMI is weight (kg) divided by height (m) squared
 

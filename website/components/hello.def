@@ -1,12 +1,12 @@
 use languages/html
 use languages/css
 use languages/javascript
-use deflang-lib/languages
-use deflang-lib/text
-use deflang-lib/forms
-use deflang-lib/joined
-use deflang-lib/phrases
-use deflang-lib/tables
+use lib/languages
+use lib/text
+use lib/forms
+use lib/joined
+use lib/phrases
+use lib/tables
 use server
 
 // Asks for a name and shows def-lang's greeting.
