@@ -1,1 +1,1 @@
-needs github.com/Pedram-A-Keyvani/deflang-lib v0.1.0 as lib
+needs github.com/Pedram-A-Keyvani/deflang-lib v0.2.0 as lib
