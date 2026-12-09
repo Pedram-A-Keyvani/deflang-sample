@@ -25,15 +25,17 @@ make -C deflang-c install
 
 `~/.local/bin` must be on your PATH. Every sample is an app with a `package.txt` that lists
 [deflang-lib](https://github.com/Pedram-A-Keyvani/deflang-lib), the words of the language, as its
-only package. Fetch it once for each sample, then, in `deflang-sample`, every command is
-`deflang COMMAND PROGRAM`:
+only package. Fetch it once for each sample. A command takes the sample's folder, or none to use
+the folder you are in, whose `package.txt` says which file the program starts in (`start`):
 
 ```console
-deflang install hello-world
+deflang install hello-world      # from deflang-sample
 deflang run hello-world
-deflang install bmi
-deflang run bmi
-deflang build bmi bmi-app
+
+cd bmi                           # or from inside the sample
+deflang install
+deflang run
+deflang build . bmi-app
 ```
 
 A benchmark reads its size, or its text, from the input:
@@ -47,8 +49,8 @@ echo 35 | ./fib-app
 ## The website
 
 ```console
-deflang install website
-deflang run website
+deflang install website          # from deflang-sample; inside website: deflang install
+deflang run website              # inside website: deflang run
 ```
 
 Then open http://localhost:8000; Ctrl+C stops it. It listens only to your own computer and
