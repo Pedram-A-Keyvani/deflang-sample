@@ -1,8 +1,7 @@
 // A website, as a program: run it with `deflang run website`, then open http://localhost:8000
 //
 //   main.def            the addresses it answers
-//   page.def            the one page the views live in
-//   script.def          the browser's script, which switches views
+//   page.def            the one page: its HTML, style and script, and the views in it
 //   components/         one file per view: its HTML, style, script and data
 //   server.def          the web server words
 //   languages/          `html`, `css` and `javascript` blocks
@@ -19,22 +18,9 @@ use deflang-lib/tables
 use deflang-lib/formats
 use server
 use page
-use script
-use components/nav
 use components/home
 use components/hello
 use components/bmi
-use components/missing
-
-// The one page, with every view in a <template> of its own.
-def the whole page
-    views is ""
-    for each part in [the home part, the hello part, the bmi part, the missing part]
-        views is views "<template>" part "</template>"
-    page is site page with "{style}" replaced by site style
-    page is page with "{nav}" replaced by the nav part
-    page is page with "{script}" replaced by web script
-    page with "{views}" replaced by views
 
 // Answers one request: the data the views ask for, or the page for any other address.
 def answer ADDRESS with PAGE
