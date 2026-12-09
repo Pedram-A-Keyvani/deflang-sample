@@ -1,16 +1,18 @@
 use languages/html
-use languages/javascript
 use languages/css
-
-argument is A
-comment is //
+use languages/javascript
+use deflang-lib/languages
+use deflang-lib/text
+use deflang-lib/forms
+use deflang-lib/joined
+use deflang-lib/phrases
+use deflang-lib/tables
+use server
 
 // Asks for a name and shows def-lang's greeting.
-// Example: serve site page at "/"
-//          → GET /hello answers a page containing <h1>Say hello</h1>
 html hello view
     <view path="/hello" title="Say hello">
-        <style def="hello style"></style>
+        <style>{style}</style>
         <h1>Say hello</h1>
         <form api="/api/hello">
             <input name="name" placeholder="Your name" autocomplete="given-name" maxlength="20">
@@ -18,12 +20,10 @@ html hello view
         </form>
         <p class="hint">20 characters left</p>
         <p class="result" hidden>{greeting}</p>
-        <script def="count the characters left"></script>
+        <script def="count the characters left">{script}</script>
     </view>
 
 // While the visitor types, says how many characters the name may still have. It happens in the browser on each key: def-lang on the server only hears about the name when the form is sent.
-// Example: serve site page at "/"
-//          → GET /hello answers a page containing input.maxLength - input.value.length
 javascript count the characters left
     // the limit is the input's maxlength; the browser keeps to it
     const input = view.querySelector('input[name="name"]');
@@ -34,8 +34,6 @@ javascript count the characters left
     });
 
 // How the hello view looks: the hint under the name is small and gray, and the greeting is larger. It only styles this view.
-// Example: serve site page at "/"
-//          → GET /hello answers a page containing .hint { color: var(--muted)
 css hello style
     .hint {
         color: var(--muted);
@@ -47,13 +45,20 @@ css hello style
         font-size: 1.2rem;
     }
 
-// ---- its data: what def/routes.def sends
+// The view with its style and script written into it.
+def the hello part
+    part is hello view with "{style}" replaced by hello style
+    part is part with "{script}" replaced by count the characters left
+    part
 
-// Hello, and the name in `?name=`, or stranger.
-// Example: greeting, for GET /api/hello?name=Sam
-//          → "Hello, Sam!"
-def greeting
-    name is query "name"
+// ---- its data
+
+// Hello, and the name asked for, or stranger.
+// Example: the greeting data for "/api/hello?name=Sam"
+def the greeting data for ADDRESS
+    name is "" ("name" asked in ADDRESS)
     is name empty?
         name is "stranger"
-    "Hello, " name "!"
+    data is a new table
+    put "Hello, " name "!" in data at "greeting"
+    data

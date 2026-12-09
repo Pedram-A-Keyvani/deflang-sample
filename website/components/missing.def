@@ -1,22 +1,18 @@
 use languages/html
 use languages/css
-
-argument is A
-comment is //
+use deflang-lib/languages
+use deflang-lib/text
+use deflang-lib/forms
 
 // Shown for an address the app doesn't know (path="*" means any other address).
-// Example: serve site page at "/"
-//          → GET /nowhere answers a page containing <h1>You are lost</h1>
 html missing view
     <view path="*" title="Not found">
-        <style def="missing style"></style>
+        <style>{style}</style>
         <h1>You are lost</h1>
         <p>Do you need help? <a href="/">Yes, navigate me home</a>.</p>
     </view>
 
 // How the missing view looks: centered, with a big heading. It only styles this view.
-// Example: serve site page at "/"
-//          → GET /nowhere answers a page containing h1 { font-size: 3rem; }
 css missing style
     & {
         text-align: center;
@@ -25,3 +21,8 @@ css missing style
     h1 {
         font-size: 3rem;
     }
+
+// The view with its style and script written into it.
+def the missing part
+    part is missing view with "{style}" replaced by missing style
+    part

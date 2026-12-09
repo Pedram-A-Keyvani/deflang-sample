@@ -1,0 +1,7 @@
+// `javascript NAME` is written as `html NAME` is: the lines below it are the script.
+use html
+use deflang-lib/kernel
+use deflang-lib/forms
+use deflang-lib/tables
+
+kernel["languages"]["javascript"] is "html"

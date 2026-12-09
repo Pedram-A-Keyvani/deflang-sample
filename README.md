@@ -10,24 +10,28 @@ Sample programs in def-lang, for the compiler in
 | `black-jack/` | asking for numbers, a question, `if ... otherwise` |
 | `bmi/` | a program in two files, and questions inside a word |
 | `times-table/` | a loop, and text joined with math |
+| `website/` | a web server and a single page app, with its own words in `server.def` and `languages/` |
 | `benchmarks/` | the programs that measure speed: numbers, recursion, lists and text |
 
 ## Running a sample
 
-Install the compiler (it needs Linux, `git`, `make` and `gcc`), and get the samples beside it:
+Install the compiler (it needs Linux, `git`, `make` and `gcc`), and get the samples:
 
 ```console
 git clone https://github.com/Pedram-A-Keyvani/deflang-c.git
-git clone https://github.com/Pedram-A-Keyvani/deflang-lib.git
 git clone https://github.com/Pedram-A-Keyvani/deflang-sample.git
 make -C deflang-c install
 ```
 
-`~/.local/bin` must be on your PATH. Then, in `deflang-sample`, every command is
+`~/.local/bin` must be on your PATH. Every sample is an app with a `package.txt` that lists
+[deflang-lib](https://github.com/Pedram-A-Keyvani/deflang-lib), the words of the language, as its
+only package. Fetch it once for each sample, then, in `deflang-sample`, every command is
 `deflang COMMAND PROGRAM`:
 
 ```console
+deflang install hello-world
 deflang run hello-world
+deflang install bmi
 deflang run bmi
 deflang build bmi bmi-app
 ```
@@ -35,12 +39,26 @@ deflang build bmi bmi-app
 A benchmark reads its size, or its text, from the input:
 
 ```console
+deflang install benchmarks
 deflang build benchmarks/fib.def fib-app
 echo 35 | ./fib-app
 ```
 
-## Samples for the older interpreter
+## The website
 
-`website/`, `native-interop/` and `tests/` belong to the first def-lang, written in Python, and
-do not run with the compiler, which has no web words yet. All the samples as they were for it
-are at the git tag `python-samples`.
+```console
+deflang install website
+deflang run website
+```
+
+Then open http://localhost:8000; Ctrl+C stops it. It listens only to your own computer and
+answers one request at a time. Its words are libraries of the app itself:
+
+- `languages/`: `html`, `css` and `javascript`, which make a word of a block of text. Blank
+  lines, and lines starting with `//`, are left out of the block.
+- `server.def`: waiting for a request, reading `?name=...`, and answering.
+
+They are the app's own files: a package of web words would be added with `deflang add`.
+
+The samples as they were for the first def-lang, written in Python, are at the git tag
+`python-samples`.

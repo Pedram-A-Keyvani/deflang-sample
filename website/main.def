@@ -1,33 +1,61 @@
-use core
-use website
-use api
-use spa
-use def/running
-use def/site.page
+// A website, as a program: run it with `deflang run website`, then open http://localhost:8000
+//
+//   main.def            the addresses it answers
+//   page.def            the one page the views live in
+//   script.def          the browser's script, which switches views
+//   components/         one file per view: its HTML, style, script and data
+//   server.def          the web server words
+//   languages/          `html`, `css` and `javascript` blocks
+
+use deflang-lib/languages
+use deflang-lib/forms
+use deflang-lib/comparison
+use deflang-lib/logic
+use deflang-lib/console
+use deflang-lib/joined
+use deflang-lib/text
+use deflang-lib/lists
+use deflang-lib/tables
+use deflang-lib/formats
+use server
+use page
+use script
 use components/nav
 use components/home
 use components/hello
 use components/bmi
 use components/missing
-use def/routes
 
-// run with:  def-lang run website   then open http://localhost:8000
-// settings.toml says how it runs (port, watching changed files); save it to change them while it runs.
-//
-// A single page application: the page (def/site.page.def) holds the components, with
-// the script that switches between them without reloading. A component is one file
-// with its view (HTML), its style (CSS), its script (JavaScript) and the defs that
-// work out its data; def/routes.def says at which address each is sent.
-//
-//   def/site.page.def        the one page the components live in
-//   components/nav.def       the links at the top
-//   components/*.def         one file per component: home, hello, bmi, missing
-//   def/routes.def           every address the website answers
-//   settings.toml            port, everyone, watch
-//
-//   def/running.def          how it runs: settings.toml, read again when saved
-//
-// The libraries come with def-lang install: website (its pages), api (the data its
-// components ask for), and spa (the script that switches views).
+// The one page, with every view in a <template> of its own.
+def the whole page
+    views is ""
+    for each part in [the home part, the hello part, the bmi part, the missing part]
+        views is views "<template>" part "</template>"
+    page is site page with "{style}" replaced by site style
+    page is page with "{nav}" replaced by the nav part
+    page is page with "{script}" replaced by web script
+    page with "{views}" replaced by views
 
-start the website with the settings in "settings.toml"
+// Answers one request: the data the views ask for, or the page for any other address.
+def answer ADDRESS with PAGE
+    path is first of (ADDRESS split by "?")
+    body is PAGE
+    type is "text/html; charset=utf-8"
+    data is a new table
+    path = "/api/visit" ?
+        data is the visit data
+    path = "/api/hello" ?
+        data is the greeting data for ADDRESS
+    path = "/api/bmi" ?
+        data is the bmi data for ADDRESS
+    path starts with "/api/" ?
+        body is data as json
+        type is "application/json"
+    data has "error" ?
+        refuse body typed type
+    send body typed type
+
+page is the whole page
+say "open http://localhost:8000 (Ctrl+C stops it)"
+repeat while true
+    answer (the next request on port 8000) with page

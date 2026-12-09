@@ -1,0 +1,2 @@
+package times-table
+needs github.com/Pedram-A-Keyvani/deflang-lib v0.1.0

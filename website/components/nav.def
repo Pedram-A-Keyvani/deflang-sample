@@ -1,21 +1,17 @@
 use languages/html
 use languages/css
-
-argument is A
-comment is //
+use deflang-lib/languages
+use deflang-lib/text
+use deflang-lib/forms
 
 // The links at the top of every view. The page puts them in its <nav def="site nav">.
-// Example: serve site page at "/"
-//          → GET / answers a page containing <a href="/bmi">BMI</a>
 html site nav
-    <style def="site nav style"></style>
+    <style>{style}</style>
     <a href="/">Home</a>
     <a href="/hello">Hello</a>
     <a href="/bmi">BMI</a>
 
 // How the links look: gray in a row, and the one for the open view underlined.
-// Example: serve site page at "/"
-//          → GET / answers a page containing nav a[aria-current]
 css site nav style
     nav {
         display: flex;
@@ -33,3 +29,6 @@ css site nav style
         color: var(--fg);
         border-bottom-color: var(--accent);
     }
+
+def the nav part
+    site nav with "{style}" replaced by site nav style

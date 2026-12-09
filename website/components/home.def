@@ -1,15 +1,17 @@
 use languages/html
 use languages/css
-
-argument is A
-comment is //
+use deflang-lib/languages
+use deflang-lib/text
+use deflang-lib/statements
+use deflang-lib/forms
+use deflang-lib/math
+use deflang-lib/tables
+use deflang-lib/time
 
 // The front page: counts the visit and shows the time.
-// Example: serve site page at "/"
-//          → GET / answers a page containing <h1>Served by def-lang</h1>
 html home view
     <view path="/" title="Served by def-lang" loads="/api/visit">
-        <style def="home style"></style>
+        <style>{style}</style>
         <h1>Served by def-lang</h1>
         <p hidden>This site has been visited <strong>{visits}</strong> times.
             It is {time} on {today}.</p>
@@ -17,19 +19,25 @@ html home view
     </view>
 
 // How the home view looks: the visit count stands out. It only styles this view.
-// Example: serve site page at "/"
-//          → GET / answers a page containing strong { color: var(--accent); }
 css home style
     strong {
         color: var(--accent);
     }
 
-// ---- its data: what def/routes.def sends
+// The view with its style and script written into it.
+def the home part
+    part is home view with "{style}" replaced by home style
+    part
+
+// ---- its data
 
 shared visits is 0
 
-// Counts a visit to the home view.
-// Example: count the visit
-//          → visits is 3, when visits was 2
-def count the visit
+// Counts a visit, and gives what the home view shows.
+def the visit data
     visits is visits + 1
+    data is a new table
+    put visits in data at "visits"
+    put time in data at "time"
+    put today in data at "today"
+    data

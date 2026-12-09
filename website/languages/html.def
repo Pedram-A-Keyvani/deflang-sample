@@ -1,0 +1,37 @@
+// `html NAME`, and the lines below it, make a word that gives those lines as one text.
+// Blank lines, and lines that start with //, are left out.
+language html
+    on define in c
+        self->word->does = CCODE;
+        self->word->reads = BODY_VERSIONS;
+    on body in c
+        Line *header = self->word->line;
+        if (self->word->takes) fail(header, "a block of text takes no arguments");
+        Text code = {0};
+        add(&code, "return dl_text_new(\"");
+        List left = {0}; /* the lines still to write, the next one last */
+        for (size_t i = header->below.length; i; i--) push(&left, header->below.at[i - 1]);
+        int base = ((Line *)header->below.at[0])->indent;
+        size_t length = 0;
+        while (left.length) {
+            Line *line = left.at[--left.length];
+            for (int i = base; i < line->indent; i++) add(&code, " "), length++;
+            for (const unsigned char *c = (const unsigned char *)line->text; *c; c++, length++)
+                if (*c == '"' || *c == '\\' || *c == '?' || *c < 32 || *c > 126) add(&code, "\\%03o", *c);
+                else add(&code, "%c", *c);
+            add(&code, "\\n"), length++;
+            for (size_t i = line->below.length; i; i--) push(&left, line->below.at[i - 1]);
+        }
+        add(&code, "\", %zu);", length);
+        Line *body = take(sizeof *body);
+        *body = *header;
+        body->text = code.at;
+        body->below = (List){0};
+        Version *version = take(sizeof *version);
+        version->line = take(sizeof *version->line);
+        *version->line = *header;
+        version->line->below = (List){0};
+        push(&version->line->below, body);
+        version->gives = "text";
+        push(&version->among, "text");
+        push(&self->word->versions, version);

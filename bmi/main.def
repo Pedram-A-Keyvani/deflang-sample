@@ -1,6 +1,6 @@
-use forms
-use console
-use joined
+use deflang-lib/forms
+use deflang-lib/console
+use deflang-lib/joined
 use bmi
 
 say "Your weight in kg and your height in m or cm:"

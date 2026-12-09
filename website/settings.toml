@@ -1,6 +1,0 @@
-# How the website runs. Looked at every second while it runs, and read again when you
-# save it: no restart needed.
-
-port = 8000
-everyone = false     # true: other computers on the network can connect
-watch = 5            # seconds between looking for changed .def files; 0 = off
