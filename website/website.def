@@ -24,33 +24,39 @@ use components/home
 use components/hello
 use components/bmi
 
-// Answers one request: the data the views ask for, or the page for any other address. The page
-// shows the view for its address; one that no view has gets the page with 404, and the page shows
-// that it is lost. So does an address under /api/ that gives no data.
-def answer ADDRESS with PAGE
+// Answers one request, by the first rule below that fits it. An address under /api/ gets its data,
+// any other the page, which shows the view for the address; PATHS are the addresses of its views.
+def answer ADDRESS with PAGE of PATHS
     path is first of (ADDRESS split by "?")
-    body is PAGE
-    type is "text/html; charset=utf-8"
-    status is "200 OK"
+    api is path starts with "/api/"
+    data is the data at path for ADDRESS
+    json is data as json
+    plain is "text/html; charset=utf-8"
+    answer with "404 Not Found" giving (nothing at path) typed "application/json" when both api and (not (we have path))
+    answer with "400 Bad Request" giving json typed "application/json" when data has "error"
+    answer with "200 OK" giving json typed "application/json" when api
+    answer with "404 Not Found" giving PAGE typed plain when not (PATHS contains (the view path of path))
+    answer with "200 OK" giving PAGE typed plain when true
+
+// What each address under /api/ gives: a table, empty for an address that gives nothing.
+def the data at PATH for ADDRESS
     data is a new table
-    path = "/api/visit" ?
+    PATH = "/api/visit" ?
         data is the visit data
-    path = "/api/hello" ?
+    PATH = "/api/hello" ?
         data is the greeting data for ADDRESS
-    path = "/api/bmi" ?
+    PATH = "/api/bmi" ?
         data is the bmi data for ADDRESS
-    path starts with "/api/" ?
-        not (["/api/visit", "/api/hello", "/api/bmi"] contains path) ?
-            put "There is nothing at " path "." in data at "error"
-            status is "404 Not Found"
-        body is data as json
-        type is "application/json"
-    not (path starts with "/api/") ?
-        not ((the paths of PAGE) contains (the view path of path)) ?
-            status is "404 Not Found"
-    both (data has "error") and (status = "200 OK") ?
-        status is "400 Bad Request"
-    respond status with body typed type
+    data
+
+def we have PATH
+    ["/api/visit", "/api/hello", "/api/bmi"] contains PATH
+
+// What an address under /api/ with no data says, as JSON.
+def nothing at PATH
+    said is a new table
+    put "There is nothing at " PATH "." in said at "error"
+    said as json
 
 // The addresses the views of PAGE are for, from their `<view path="...">`, without `*`.
 // Example: the paths of "<view path=\"/\"></view><view path=\"*\"></view>"
@@ -76,7 +82,8 @@ def the view path of PATH
     path
 
 page is the whole page
+views is the paths of page
 port is (the environment "PORT" or else "8000") as a number
 say "open http://localhost:" port " (Ctrl+C stops it)"
 repeat while true
-    answer (the next request on port port) with page
+    answer (the next request on port port) with page of views

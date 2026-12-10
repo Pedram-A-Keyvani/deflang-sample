@@ -96,6 +96,11 @@ machine[level 2] the number or text in TEXT
         dl_value number;
         return dl_read_number(TEXT, &number) > 0 ? number : dl_keep(dl_of_text(TEXT));
 
+// Whether a visitor is still waiting for an answer: one that was answered has been seen out.
+machine[level 2] the visitor waits
+    given nothing, gives bool
+        return dl_visitor >= 0;
+
 // ---- the rest is def-lang
 
 // Waits for a visitor of the port PORT, and gives the address asked for, like "/bmi?weight=70".
@@ -108,32 +113,52 @@ def the next request on port PORT
         address is the address in what the next visitor asks
     address
 
-// The address a request ASKED asks for, like "/bmi?weight=70", or "" when there is none. A request
-// ends with an empty line; one that does not end in 2 seconds is closed. Only `GET` is answered:
-// another method gets 405, a request longer than 8 KB 431, and an address not from `/` 400.
+// What is done with a request ASKED before its address is answered, in this order. The first rule
+// that it breaks answers the visitor and sees them out; the rules after it find no one waiting.
 // Example: the address in "GET /hello HTTP/1.1" (with its empty line)
 //          → "/hello"
 def the address in ASKED
+    method is the method of ASKED
+    address is the address of ASKED
+    refuse with "431 Request Header Fields Too Large" saying "The request is too long." when ASKED was cut off
+    hang up when ASKED never ended
+    refuse with "405 Method Not Allowed" saying "Only GET is answered." when not (method = "GET")
+    refuse with "400 Bad Request" saying "An address starts with /." when not (address starts with "/")
+    address if the visitor waits otherwise ""
+
+// A request ends with an empty line.
+def ASKED never ended
     line is (letter with code 13) "" (letter with code 10)
-    whole is ASKED contains (line "" line)
-    address is ""
+    not (ASKED contains (line "" line))
+
+// What did not end in the 8 KB kept of it is too long.
+def ASKED was cut off
+    both (ASKED never ended) and ((size of ASKED in bytes) >= 8191)
+
+// The first word of a request, like "GET", and the second, its address.
+def the method of ASKED
     asked is words of ASKED
-    plain is "text/plain; charset=utf-8"
-    full is (size of ASKED in bytes) >= 8191
-    both (not whole) and full ?
-        respond "431 Request Header Fields Too Large" with "The request is too long." typed plain
-    both (not whole) and (not full) ?
+    (asked # 1) if (count of asked) > 0 otherwise ""
+def the address of ASKED
+    asked is words of ASKED
+    (asked # 2) if (count of asked) > 1 otherwise ""
+
+// Answers a waiting visitor with STATUS and MESSAGE, as plain text, when QUESTION is true.
+// Example: refuse with "400 Bad Request" saying "no" when true
+def[level 0] refuse with STATUS saying MESSAGE when QUESTION
+    both QUESTION and (the visitor waits) ?
+        respond STATUS with MESSAGE typed "text/plain; charset=utf-8"
+
+// Answers a waiting visitor with STATUS and BODY of the type TYPE, when QUESTION is true.
+// Example: answer with "200 OK" giving "<p>hi</p>" typed "text/html" when true
+def[level 0] answer with STATUS giving BODY typed TYPE when QUESTION
+    both QUESTION and (the visitor waits) ?
+        respond STATUS with BODY typed TYPE
+
+// Sees the visitor out with no answer, when QUESTION is true.
+def[level 0] hang up when QUESTION
+    QUESTION ?
         close the visitor
-    whole ?
-        method is asked # 1
-        wanted is (asked # 2) if (count of asked) > 1 otherwise ""
-        method = "GET" ?
-            address is wanted if wanted starts with "/" otherwise ""
-            address = "" ?
-                respond "400 Bad Request" with "An address starts with /." typed plain
-        not (method = "GET") ?
-            respond "405 Method Not Allowed" with "Only GET is answered." typed plain
-    address
 
 // What NAME is in the address ADDRESS: a number or a text, empty if it is not there. What
 // follows the first `?` is `name=value` pairs with `&` between; the first pair for NAME counts.
@@ -173,25 +198,13 @@ def decoded TEXT
 def hex value of LETTER
     (position of (LETTER in lower case) in "0123456789abcdef") - 1
 
-// Answers the visitor with the status STATUS and BODY, of the type TYPE, and closes. A 405 says
-// which method is answered.
+// Answers the visitor with the status STATUS and BODY, of the type TYPE, and sees them out. A 405
+// says which method is answered.
 // Example: respond "404 Not Found" with "<p>lost</p>" typed "text/html"
 def respond STATUS with BODY typed TYPE
     line is (letter with code 13) "" (letter with code 10)
-    head is ["HTTP/1.1 " STATUS, "Content-Type: " TYPE, "Content-Length: " (size of BODY in bytes)]
-    STATUS starts with "405" ?
-        add "Allow: GET" to head
-    add "Connection: close" to head
+    allow is ("Allow: GET" line) if STATUS starts with "405" otherwise ""
+    head is ["HTTP/1.1 " STATUS, "Content-Type: " TYPE, "Content-Length: " (size of BODY in bytes), allow "Connection: close"]
     write ((head joined with line) "" line "" line) to the visitor
     write BODY to the visitor
     close the visitor
-
-// Answers the visitor with BODY, of the type TYPE.
-// Example: send "<p>hi</p>" typed "text/html"
-def[level 1] send BODY typed TYPE
-    respond "200 OK" with BODY typed TYPE
-
-// Answers that what was asked cannot be done, with BODY.
-// Example: refuse "no" typed "text/plain"
-def[level 1] refuse BODY typed TYPE
-    respond "400 Bad Request" with BODY typed TYPE
