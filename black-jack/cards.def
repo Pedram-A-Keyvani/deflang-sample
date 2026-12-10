@@ -1,0 +1,72 @@
+// Cards: a deck of 52, hands, and what they count for in blackjack.
+use lib/languages
+use lib/forms
+use lib/comparison
+use lib/logic
+use lib/math
+use lib/text
+use lib/lists
+use lib/random
+use lib/joined
+
+// A deck of 52 cards: the thirteen ranks of each of the four suits, like "A♠" or "10♥".
+// Example: count of a new deck
+//          → 52
+def a new deck
+    deck is []
+    for each suit in ["♠", "♥", "♦", "♣"]
+        for each rank in ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"]
+            add rank "" suit to deck
+    deck
+
+// Takes a card out of DECK at random, and gives it.
+// Example: a card drawn from deck
+//          → a card like "7♦", and deck has one card fewer
+def a card drawn from DECK
+    place is random number between 1 and count of DECK
+    card is DECK # place
+    remove item place of DECK
+    card
+
+// The rank of CARD: the card without its suit.
+// Example: the rank of "10♥"
+//          → "10"
+def the rank of CARD
+    part of CARD from 1 to ((length of CARD) - 1)
+
+// What CARD counts for: an ace 11, a jack, queen or king 10, any other card its number.
+// Example: the value of "K♣"
+//          → 10
+def the value of CARD
+    rank is the rank of CARD
+    11 when rank = "A"
+    10 when ["J", "Q", "K"] contains rank
+    rank as a number
+
+// What HAND counts for. An ace counts 1 instead of 11 for as long as the hand is over 21.
+// Example: the total of ["A♠", "9♥", "5♦"]
+//          → 15
+def the total of HAND
+    total is 0
+    aces is 0
+    for each card in HAND
+        total is total + (the value of card)
+        aces is aces + 1 if (the rank of card) = "A" otherwise aces
+    repeat while both total > 21 and aces > 0
+        total is total - 10
+        aces is aces - 1
+    total
+
+// 21 with the first two cards.
+def HAND is a blackjack
+    both (count of HAND) = 2 and (the total of HAND) = 21
+
+// Over 21.
+def HAND is bust
+    (the total of HAND) > 21
+
+// HAND as it is shown: its cards, and what they count for.
+// Example: ["A♠", "K♥"] shown
+//          → "A♠ K♥ (21)"
+def HAND shown
+    (HAND joined with " ") " (" (the total of HAND) ")"

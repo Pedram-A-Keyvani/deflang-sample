@@ -1,17 +1,98 @@
-// Two cards, each from 1 to 14. One card of 11 counts as 1. Over 21 loses.
-
+// Blackjack against the dealer, for chips. Come closer to 21 than the dealer without going over.
+// A card counts its number, a jack, queen or king 10, an ace 1 or 11. Blackjack, 21 with the first
+// two cards, pays 3 to 2 (half a chip is rounded). The dealer draws until 17. A bet of 0 ends the game.
+use lib/languages
 use lib/forms
 use lib/console
-use lib/math
 use lib/comparison
 use lib/logic
-use lib/errors
+use lib/math
+use lib/text
+use lib/lists
+use lib/kinds
+use lib/joined
+use cards
 
-say "Your two cards, from 1 to 14:"
-give first
-give second
-either first > 14 or second > 14 ?
-    fail with "a card is 14 at most"
-total is first + second
-total is total - 10 if either first = 11 or second = 11 otherwise total
-say "You lost" if total > 21 otherwise "You win"
+// One round, for the bet BET with the cards of DECK: what the player wins, or loses as a negative
+// number. CHIPS are all the player has, for a double. The first rule that fits ends the round.
+def a round for BET from DECK with CHIPS chips
+    player is [a card drawn from DECK, a card drawn from DECK]
+    dealer is [a card drawn from DECK, a card drawn from DECK]
+    say "Dealer: " (dealer # 1) " and a card face down"
+    say "You: " (player shown)
+    what blackjack pays on BET for player against dealer when either (player is a blackjack) or (dealer is a blackjack)
+    bet is the bet after playing player for BET from DECK with CHIPS chips
+    paid (0 - bet) saying "You went over 21." when player is bust
+    the dealer plays dealer from DECK
+    what player against dealer pays on bet
+
+// The player's turn: hit, stand or double, until they stand, double, or reach 21. A double doubles
+// the bet and takes one card more. Gives the bet.
+def the bet after playing HAND for BET from DECK with CHIPS chips
+    bet is BET
+    going is (the total of HAND) < 21
+    repeat while going
+        doubles is both (count of HAND) = 2 and (BET * 2) <= CHIPS
+        say "h: hit, s: stand" (", d: double" if doubles otherwise "")
+        give move
+        move is ("" move) in lower case
+        doubling is both move = "d" and doubles
+        bet is BET * 2 if doubling otherwise bet
+        either move = "h" or doubling ?
+            card is a card drawn from DECK
+            add card to HAND
+            say "You draw " card ": " (HAND shown)
+        going is not (either (either move = "s" or doubling) or (the total of HAND) >= 21)
+    bet
+
+// The dealer turns the hidden card over and draws until the hand counts 17 or more.
+def the dealer plays HAND from DECK
+    say "Dealer: " (HAND shown)
+    repeat while (the total of HAND) < 17
+        card is a card drawn from DECK
+        add card to HAND
+        say "Dealer draws " card ": " (HAND shown)
+
+// What a blackjack pays on BET, when one of the two hands has one.
+def what blackjack pays on BET for PLAYER against DEALER
+    say "Dealer: " (DEALER shown)
+    paid 0 saying "Both have blackjack: your bet comes back." when both (PLAYER is a blackjack) and (DEALER is a blackjack)
+    paid ((BET * 3) / 2) rounded saying "Blackjack! It pays 3 to 2." when PLAYER is a blackjack
+    paid (0 - BET) saying "The dealer has blackjack."
+
+// What the hands pay on BET once the dealer has played.
+def what PLAYER against DEALER pays on BET
+    paid BET saying "The dealer went over 21: you win." when DEALER is bust
+    paid BET saying "You win." when (the total of PLAYER) > (the total of DEALER)
+    paid (0 - BET) saying "The dealer wins." when (the total of PLAYER) < (the total of DEALER)
+    paid 0 saying "A push: your bet comes back."
+
+// Says MESSAGE, and gives AMOUNT.
+def paid AMOUNT saying MESSAGE
+    say MESSAGE
+    AMOUNT
+
+// Asks for a bet until it is a whole number from 0 to CHIPS.
+def a bet out of CHIPS
+    say "Your bet, 1 to " CHIPS " (0 ends the game):"
+    give bet
+    repeat while not (bet fits CHIPS)
+        say "A bet is a whole number from 0 to " CHIPS "."
+        give bet
+    bet
+
+def BET fits CHIPS
+    false when not (BET is a whole number)
+    BET is between 0 and CHIPS
+
+chips is 100
+deck is a new deck
+say "Blackjack. You have " chips " chips."
+bet is a bet out of chips
+repeat while bet > 0
+    deck is a new deck if (count of deck) < 15 otherwise deck
+    say ""
+    chips is chips + (a round for bet from deck with chips chips)
+    say "You have " chips " chips."
+    bet is (a bet out of chips) if chips > 0 otherwise 0
+say "You leave with " chips " chips." if chips > 0 otherwise "You have no chips left."

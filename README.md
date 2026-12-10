@@ -9,7 +9,7 @@ How an app is written, with the words of the library, is in the [guide](GUIDE.md
 | Sample | Shows |
 |---|---|
 | `hello-world/` | the smallest program: `say "Hello world!"` |
-| `black-jack/` | asking for numbers, a question, `if ... otherwise` |
+| `black-jack/` | blackjack against the dealer, for chips: a deck of cards in `cards.def`, rules (`ACTION when QUESTION`), asking for moves |
 | `bmi/` | a program in two files, and questions inside a word |
 | `times-table/` | a loop, and text joined with math |
 | `website/` | a web server and a single page app, with its own words in `server.def` and `languages/` |
