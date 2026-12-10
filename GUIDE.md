@@ -13,7 +13,7 @@ deflang run my-app
 ```
 // my-app/package.txt
 start my-app.def
-needs github.com/Pedram-A-Keyvani/deflang-lib v0.2.0 as lib
+needs github.com/Pedram-A-Keyvani/deflang-lib v0.3.0 as lib
 ```
 
 ## A program
