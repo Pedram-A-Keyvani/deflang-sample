@@ -70,9 +70,10 @@ answers one request at a time. Its words are libraries of the app itself:
   lines, and lines starting with `//`, are left out of the block.
 - `server.def`: waiting for a request, reading `?name=...`, and answering. Only the network is
   C (listen, wait for a visitor, write, close); reading the request, `%`-decoding and the
-  answer's header are def-lang. It answers only `GET`: other methods get 405, an address
-  without `/` gets 400, and a request longer than 8 KB gets 431. `website.def` answers 404
-  for an address with no page or API.
+  answer's header are def-lang. What is done with a request is written as rules, one line each
+  (`ACTION when QUESTION`): only `GET` is answered (other methods get 405), an address without
+  `/` gets 400, a request longer than 8 KB gets 431, and `website.def` answers 404 for an
+  address with no page or API.
 
 They are the app's own files: a package of web words would be added with `deflang add`.
 

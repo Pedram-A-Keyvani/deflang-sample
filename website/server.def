@@ -96,11 +96,6 @@ machine[level 2] the number or text in TEXT
         dl_value number;
         return dl_read_number(TEXT, &number) > 0 ? number : dl_keep(dl_of_text(TEXT));
 
-// Whether a visitor is still waiting for an answer: one that was answered has been seen out.
-machine[level 2] the visitor waits
-    given nothing, gives bool
-        return dl_visitor >= 0;
-
 // ---- the rest is def-lang
 
 // Waits for a visitor of the port PORT, and gives the address asked for, like "/bmi?weight=70".
@@ -113,18 +108,18 @@ def the next request on port PORT
         address is the address in what the next visitor asks
     address
 
-// What is done with a request ASKED before its address is answered, in this order. The first rule
-// that it breaks answers the visitor and sees them out; the rules after it find no one waiting.
+// The address a request ASKED asks for, like "/hello", by these rules in this order: the first that
+// fits answers the visitor, who is then turned away with no address ("").
 // Example: the address in "GET /hello HTTP/1.1" (with its empty line)
 //          → "/hello"
 def the address in ASKED
+    turned away with "431 Request Header Fields Too Large" saying "The request is too long." when ASKED was cut off
+    hung up when ASKED never ended
     method is the method of ASKED
     address is the address of ASKED
-    refuse with "431 Request Header Fields Too Large" saying "The request is too long." when ASKED was cut off
-    hang up when ASKED never ended
-    refuse with "405 Method Not Allowed" saying "Only GET is answered." when not (method = "GET")
-    refuse with "400 Bad Request" saying "An address starts with /." when not (address starts with "/")
-    address if the visitor waits otherwise ""
+    turned away with "405 Method Not Allowed" saying "Only GET is answered." when not (method = "GET")
+    turned away with "400 Bad Request" saying "An address starts with /." when not (address starts with "/")
+    address
 
 // A request ends with an empty line.
 def ASKED never ended
@@ -143,22 +138,17 @@ def the address of ASKED
     asked is words of ASKED
     (asked # 2) if (count of asked) > 1 otherwise ""
 
-// Answers a waiting visitor with STATUS and MESSAGE, as plain text, when QUESTION is true.
-// Example: refuse with "400 Bad Request" saying "no" when true
-def[level 0] refuse with STATUS saying MESSAGE when QUESTION
-    both QUESTION and (the visitor waits) ?
-        respond STATUS with MESSAGE typed "text/plain; charset=utf-8"
+// Answers the visitor with STATUS and MESSAGE as plain text, and gives no address.
+// Example: turned away with "400 Bad Request" saying "no"
+//          → ""
+def turned away with STATUS saying MESSAGE
+    respond STATUS with MESSAGE typed "text/plain; charset=utf-8"
+    ""
 
-// Answers a waiting visitor with STATUS and BODY of the type TYPE, when QUESTION is true.
-// Example: answer with "200 OK" giving "<p>hi</p>" typed "text/html" when true
-def[level 0] answer with STATUS giving BODY typed TYPE when QUESTION
-    both QUESTION and (the visitor waits) ?
-        respond STATUS with BODY typed TYPE
-
-// Sees the visitor out with no answer, when QUESTION is true.
-def[level 0] hang up when QUESTION
-    QUESTION ?
-        close the visitor
+// Closes the visitor with no answer, and gives no address.
+def hung up
+    close the visitor
+    ""
 
 // What NAME is in the address ADDRESS: a number or a text, empty if it is not there. What
 // follows the first `?` is `name=value` pairs with `&` between; the first pair for NAME counts.

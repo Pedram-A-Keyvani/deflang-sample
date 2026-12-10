@@ -24,30 +24,27 @@ use components/home
 use components/hello
 use components/bmi
 
-// Answers one request, by the first rule below that fits it. An address under /api/ gets its data,
-// any other the page, which shows the view for the address; PATHS are the addresses of its views.
+// Answers one request, by the first rule that fits it: an address under /api/ gets its data, any
+// other the page, which shows the view for the address. PATHS are the addresses of its views.
 def answer ADDRESS with PAGE of PATHS
     path is first of (ADDRESS split by "?")
-    api is path starts with "/api/"
-    data is the data at path for ADDRESS
-    json is data as json
-    plain is "text/html; charset=utf-8"
-    answer with "404 Not Found" giving (nothing at path) typed "application/json" when both api and (not (we have path))
-    answer with "400 Bad Request" giving json typed "application/json" when data has "error"
-    answer with "200 OK" giving json typed "application/json" when api
-    answer with "404 Not Found" giving PAGE typed plain when not (PATHS contains (the view path of path))
-    answer with "200 OK" giving PAGE typed plain when true
+    give the data at path for ADDRESS when path starts with "/api/"
+    respond "404 Not Found" with PAGE typed "text/html; charset=utf-8" when not (PATHS contains (the view path of path))
+    respond "200 OK" with PAGE typed "text/html; charset=utf-8"
 
-// What each address under /api/ gives: a table, empty for an address that gives nothing.
+// Answers with the data of an address PATH under /api/, as JSON.
+def give the data at PATH for ADDRESS
+    respond "404 Not Found" with (nothing at PATH) typed "application/json" when not (we have PATH)
+    data is the data at PATH for ADDRESS
+    respond "400 Bad Request" with (data as json) typed "application/json" when data has "error"
+    respond "200 OK" with (data as json) typed "application/json"
+
+// What each address under /api/ gives.
 def the data at PATH for ADDRESS
-    data is a new table
-    PATH = "/api/visit" ?
-        data is the visit data
-    PATH = "/api/hello" ?
-        data is the greeting data for ADDRESS
-    PATH = "/api/bmi" ?
-        data is the bmi data for ADDRESS
-    data
+    the visit data when PATH = "/api/visit"
+    the greeting data for ADDRESS when PATH = "/api/hello"
+    the bmi data for ADDRESS when PATH = "/api/bmi"
+    a new table
 
 def we have PATH
     ["/api/visit", "/api/hello", "/api/bmi"] contains PATH
