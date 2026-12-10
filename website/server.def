@@ -14,7 +14,7 @@ cshared
     static int dl_listener = -1, dl_visitor = -1;
     static void dl_write_all(const char *data, size_t length) {
         while (length) {
-            ssize_t sent = write(dl_visitor, data, length);
+            ssize_t sent = send(dl_visitor, data, length, 0);
             if (sent <= 0) return; /* the visitor left */
             data += sent, length -= (size_t)sent;
         }
@@ -57,7 +57,7 @@ machine[level 2] the next request on port PORT
             char asked[8192];
             size_t length = 0;
             ssize_t got;
-            while (length < sizeof asked - 1 && (got = read(dl_visitor, asked + length, sizeof asked - 1 - length)) > 0) {
+            while (length < sizeof asked - 1 && (got = recv(dl_visitor, asked + length, sizeof asked - 1 - length, 0)) > 0) {
                 length += (size_t)got;
                 asked[length] = 0;
                 if (strstr(asked, "\r\n\r\n")) break;
