@@ -13,7 +13,7 @@ How an app is written, with the words of the library, is in the [guide](GUIDE.md
 | `bmi/` | a program in two files, and questions inside a word |
 | `times-table/` | a loop, and text joined with math |
 | `website/` | a web server and a single page app, with its own words in `server.def` and `languages/` |
-| `benchmarks/` | the programs that measure speed: numbers, recursion, lists and text |
+| `benchmarks/` | the programs that measure speed: numbers, recursion, lists, text and JSON |
 
 ## Running a sample
 
@@ -49,7 +49,8 @@ echo 35 | ./fib-app
 ```
 
 `words`, `count` and `letter` read words joined by spaces; `text` and `replace` read words joined
-by `, `. A text of a million words, for example:
+by `, `. `json` reads words too, and is fairer with some that hold quotes, backslashes,
+tabs or letters past ASCII, as JSON writes those differently. A text of a million words, for example:
 
 ```console
 python3 -c "print(', '.join('w%d' % (i % 1000) for i in range(1000000)))" | ./text-app

@@ -1,0 +1,21 @@
+// Writing JSON: a list of one-word tables, and the whole text as one JSON text.
+// Give it a text of words, some with quotes, backslashes, tabs or letters past ASCII.
+use lib/languages
+use lib/forms
+use lib/console
+use lib/formats
+use lib/lists
+use lib/tables
+use lib/text
+
+def encode A0
+    rows is []
+    for each word in words of A0
+        row is a new table
+        put word in row at "word"
+        add row to rows
+    say length of (rows as json)
+    say length of (json text of A0)
+
+give data
+encode data
