@@ -1,8 +1,16 @@
 // A web server for this computer only (127.0.0.1), answering one request at a time.
+// The C below only talks to the network; reading a request and writing an answer is def-lang.
 use lib/languages
 use lib/statements
 use lib/flags
+use lib/forms
+use lib/comparison
+use lib/logic
+use lib/joined
+use lib/math
 use lib/numbers
+use lib/text
+use lib/lists
 
 cshared
     #include <netinet/in.h>
@@ -12,97 +20,142 @@ cshared
     #include <unistd.h>
     #include <errno.h>
     static int dl_listener = -1, dl_visitor = -1;
-    static void dl_write_all(const char *data, size_t length) {
-        while (length) {
-            ssize_t sent = send(dl_visitor, data, length, 0);
-            if (sent <= 0) return; /* the visitor left */
-            data += sent, length -= (size_t)sent;
+
+// ---- what def-lang cannot do for itself: the network, and the bytes of a text
+
+// Listens on the port PORT of this computer, the first time it is asked.
+// Example: listen on port 8000
+machine[level 1] listen on port PORT
+    given int
+        if (dl_listener >= 0) return;
+        signal(SIGPIPE, SIG_IGN);
+        struct sockaddr_in here = {.sin_family = AF_INET, .sin_port = htons((uint16_t)PORT), .sin_addr.s_addr = htonl(INADDR_LOOPBACK)};
+        int again = 1;
+        dl_listener = socket(AF_INET, SOCK_STREAM, 0);
+        if (PORT < 1 || PORT > 65535 || dl_listener < 0 || setsockopt(dl_listener, SOL_SOCKET, SO_REUSEADDR, &again, sizeof again)
+            || bind(dl_listener, (struct sockaddr *)&here, sizeof here) || listen(dl_listener, 16))
+            dl_error(where, "cannot listen on port %lld: %s", (long long)PORT, strerror(errno));
+
+// Waits for the next visitor, and gives what it sent, up to the empty line that ends a request:
+// at most 8 KB, or what came in 2 seconds, so a silent visitor does not hold up the others.
+machine[level 2] what the next visitor asks
+    given nothing, gives text
+        if (dl_listener < 0) dl_error(where, "listen on a port first");
+        if (dl_visitor >= 0) close(dl_visitor);
+        do dl_visitor = accept(dl_listener, NULL, NULL); while (dl_visitor < 0);
+        struct timeval wait = {2, 0};
+        setsockopt(dl_visitor, SOL_SOCKET, SO_RCVTIMEO, &wait, sizeof wait);
+        setsockopt(dl_visitor, SOL_SOCKET, SO_SNDTIMEO, &wait, sizeof wait);
+        char asked[8192];
+        size_t length = 0;
+        ssize_t got;
+        while (length < sizeof asked - 1 && (got = recv(dl_visitor, asked + length, sizeof asked - 1 - length, 0)) > 0) {
+            length += (size_t)got;
+            asked[length] = 0;
+            if (strstr(asked, "\r\n\r\n")) break;
         }
-    }
-    static void dl_respond(const char *status, dl_text body, dl_text type) {
-        if (dl_visitor < 0) return;
-        char head[512];
-        int length = snprintf(head, sizeof head, "HTTP/1.1 %s\r\nContent-Type: %.*s\r\nContent-Length: %zu\r\nConnection: close\r\n\r\n",
-            status, type->length > 200 ? 200 : (int)type->length, type->at, body->length);
-        dl_write_all(head, (size_t)length);
-        dl_write_all(body->at, body->length);
-        close(dl_visitor);
-        dl_visitor = -1;
-    }
-    static int dl_hex(char c) { return c >= '0' && c <= '9' ? c - '0' : (c | 32) >= 'a' && (c | 32) <= 'f' ? (c | 32) - 'a' + 10 : -1; }
+        return dl_text_new(asked, length);
+
+// Sends TEXT to the visitor, as it is.
+machine[level 1] write TEXT to the visitor
+    given text
+        for (size_t at = 0; dl_visitor >= 0 && at < TEXT->length;) {
+            ssize_t sent = send(dl_visitor, TEXT->at + at, TEXT->length - at, 0);
+            if (sent <= 0) break; /* the visitor left */
+            at += (size_t)sent;
+        }
+
+// Ends the answer: the visitor has all of it.
+machine[level 1] close the visitor
+    given nothing
+        if (dl_visitor >= 0) close(dl_visitor), dl_visitor = -1;
+
+// How many bytes TEXT has: a letter past ASCII has more than one.
+machine[level 2] size of TEXT in bytes
+    given text, gives int
+        return (int64_t)TEXT->length;
+
+// The text of one byte, from 0 to 255: bytes of a letter past ASCII join into it.
+machine[level 2] the byte CODE
+    given int, gives text
+        char byte = (char)CODE;
+        return dl_text_new(&byte, 1);
+
+// The number TEXT holds, or TEXT if it holds none.
+// Example: the number or text in "70"
+//          → 70
+machine[level 2] the number or text in TEXT
+    given text, gives int or float or text
+        dl_value number;
+        return dl_read_number(TEXT, &number) > 0 ? number : dl_keep(dl_of_text(TEXT));
+
+// ---- the rest is def-lang
 
 // Waits for a visitor of the port PORT, and gives the address asked for, like "/bmi?weight=70".
+// Only a whole request for an address (`GET /...`) is answered; any other is closed.
 // Example: the next request on port 8000
-machine[level 2] the next request on port PORT
-    given int, gives text
-        if (dl_visitor >= 0) close(dl_visitor), dl_visitor = -1;
-        if (dl_listener < 0) {
-            signal(SIGPIPE, SIG_IGN);
-            struct sockaddr_in here = {0};
-            here.sin_family = AF_INET;
-            here.sin_port = htons((uint16_t)PORT);
-            here.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-            int again = 1;
-            dl_listener = socket(AF_INET, SOCK_STREAM, 0);
-            if (PORT < 1 || PORT > 65535 || dl_listener < 0 || setsockopt(dl_listener, SOL_SOCKET, SO_REUSEADDR, &again, sizeof again)
-                || bind(dl_listener, (struct sockaddr *)&here, sizeof here) || listen(dl_listener, 16))
-                dl_error(where, "cannot listen on port %lld: %s", (long long)PORT, strerror(errno));
-        }
-        for (;;) {
-            dl_visitor = accept(dl_listener, NULL, NULL);
-            if (dl_visitor < 0) continue;
-            struct timeval wait = {2, 0}; /* a silent visitor does not hold up the others for long */
-            setsockopt(dl_visitor, SOL_SOCKET, SO_RCVTIMEO, &wait, sizeof wait);
-            setsockopt(dl_visitor, SOL_SOCKET, SO_SNDTIMEO, &wait, sizeof wait);
-            char asked[8192];
-            size_t length = 0;
-            ssize_t got;
-            while (length < sizeof asked - 1 && (got = recv(dl_visitor, asked + length, sizeof asked - 1 - length, 0)) > 0) {
-                length += (size_t)got;
-                asked[length] = 0;
-                if (strstr(asked, "\r\n\r\n")) break;
-            }
-            asked[length] = 0;
-            if (!strncmp(asked, "GET /", 5) && strstr(asked, "\r\n\r\n")) return dl_text_new(asked + 4, strcspn(asked + 4, " \r\n"));
-            close(dl_visitor);
-            dl_visitor = -1;
-        }
+def the next request on port PORT
+    listen on port PORT
+    line is (letter with code 13) "" (letter with code 10)
+    ending is line "" line
+    asked is what the next visitor asks
+    repeat while not (both (asked starts with "GET /") and (asked contains ending))
+        asked is what the next visitor asks
+    (words of asked) # 2
 
-// What NAME is in the address ADDRESS: a number or a text, empty if it is not there.
+// What NAME is in the address ADDRESS: a number or a text, empty if it is not there. What
+// follows the first `?` is `name=value` pairs with `&` between; the first pair for NAME counts.
 // Example: "weight" asked in "/api/bmi?weight=70"
 //          → 70
-machine[level 2] NAME asked in ADDRESS
-    given text, text, gives int or float or text
-        const char *at = memchr(ADDRESS->at, '?', ADDRESS->length), *end = ADDRESS->at + ADDRESS->length;
-        while (at) {
-            at++;
-            const char *next = memchr(at, '&', (size_t)(end - at)), *stop = next ? next : end;
-            if ((size_t)(stop - at) > NAME->length && !memcmp(at, NAME->at, NAME->length) && at[NAME->length] == '=') {
-                char *plain = dl_allocate(NULL, (size_t)(stop - at) + 1, 1);
-                size_t length = 0;
-                for (const char *c = at + NAME->length + 1; c < stop; c++) {
-                    if (*c == '%' && stop - c > 2 && dl_hex(c[1]) >= 0 && dl_hex(c[2]) >= 0) plain[length++] = (char)(dl_hex(c[1]) * 16 + dl_hex(c[2])), c += 2;
-                    else plain[length++] = *c == '+' ? ' ' : *c;
-                }
-                dl_text text = dl_text_new(plain, length);
-                free(plain);
-                dl_value number;
-                if (dl_read_number(text, &number) <= 0) return dl_of_text(text);
-                dl_drop(dl_of_text(text));
-                return number;
-            }
-            at = next;
-        }
-        return dl_of_text(dl_text_new("", 0));
+def[level 2] NAME asked in ADDRESS
+    mark is position of "?" in ADDRESS
+    query is (part of ADDRESS from (mark + 1) to (length of ADDRESS)) if mark > 0 otherwise ""
+    named is NAME "="
+    value is ""
+    found is false
+    for each pair in query split by "&"
+        both (not found) and (pair starts with named) ?
+            value is decoded (part of pair from ((length of named) + 1) to (length of pair))
+            found is true
+    the number or text in value
+
+// A value as an address writes it, as it is: `+` is a space and `%` with two hex digits is a byte.
+// Example: decoded "J%C3%A9r%C3%B4me+B"
+//          → "Jérôme B"
+def decoded TEXT
+    done is []
+    place is 1
+    last is length of TEXT
+    repeat while place <= last
+        c is letter place of TEXT
+        high is (hex value of (letter (place + 1) of TEXT)) if place + 2 <= last otherwise -1
+        low is (hex value of (letter (place + 2) of TEXT)) if place + 2 <= last otherwise -1
+        escaped is both c = "%" and (both high >= 0 and low >= 0)
+        add ((the byte (high * 16 + low)) if escaped otherwise (" " if c = "+" otherwise c)) to done
+        place is place + (3 if escaped otherwise 1)
+    done joined with ""
+
+// The value of a hex digit, or -1 for a letter that is not one.
+// Example: hex value of "b"
+//          → 11
+def hex value of LETTER
+    (position of (LETTER in lower case) in "0123456789abcdef") - 1
+
+// Answers the visitor with the status STATUS and BODY, of the type TYPE, and closes.
+// Example: respond "200 OK" with "<p>hi</p>" typed "text/html"
+def respond STATUS with BODY typed TYPE
+    line is (letter with code 13) "" (letter with code 10)
+    head is ["HTTP/1.1 " STATUS, "Content-Type: " TYPE, "Content-Length: " (size of BODY in bytes), "Connection: close", "", ""]
+    write (head joined with line) to the visitor
+    write BODY to the visitor
+    close the visitor
 
 // Answers the visitor with BODY, of the type TYPE.
 // Example: send "<p>hi</p>" typed "text/html"
-machine[level 1] send BODY typed TYPE
-    given text, text
-        dl_respond("200 OK", BODY, TYPE);
+def[level 1] send BODY typed TYPE
+    respond "200 OK" with BODY typed TYPE
 
 // Answers that what was asked cannot be done, with BODY.
 // Example: refuse "no" typed "text/plain"
-machine[level 1] refuse BODY typed TYPE
-    given text, text
-        dl_respond("400 Bad Request", BODY, TYPE);
+def[level 1] refuse BODY typed TYPE
+    respond "400 Bad Request" with BODY typed TYPE

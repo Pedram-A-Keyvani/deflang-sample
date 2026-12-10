@@ -68,7 +68,9 @@ answers one request at a time. Its words are libraries of the app itself:
 
 - `languages/`: `html`, `css` and `javascript`, which make a word of a block of text. Blank
   lines, and lines starting with `//`, are left out of the block.
-- `server.def`: waiting for a request, reading `?name=...`, and answering.
+- `server.def`: waiting for a request, reading `?name=...`, and answering. Only the network is
+  C (listen, wait for a visitor, write, close); reading the request, `%`-decoding and the
+  answer's header are def-lang.
 
 They are the app's own files: a package of web words would be added with `deflang add`.
 
