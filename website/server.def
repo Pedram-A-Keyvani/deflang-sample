@@ -65,10 +65,17 @@ machine[level 1] write TEXT to the visitor
             at += (size_t)sent;
         }
 
-// Ends the answer: the visitor has all of it.
+// Ends the answer: the visitor has all of it. What it sent that was not read (a request too long)
+// is read away first, for at most a fifth of a second: closing with it unread would lose the answer.
 machine[level 1] close the visitor
     given nothing
-        if (dl_visitor >= 0) close(dl_visitor), dl_visitor = -1;
+        if (dl_visitor < 0) return;
+        shutdown(dl_visitor, SHUT_WR);
+        struct timeval wait = {0, 200000};
+        setsockopt(dl_visitor, SOL_SOCKET, SO_RCVTIMEO, &wait, sizeof wait);
+        char unread[4096];
+        for (int n = 0; n < 16 && recv(dl_visitor, unread, sizeof unread, 0) > 0; n++) {}
+        close(dl_visitor), dl_visitor = -1;
 
 // How many bytes TEXT has: a letter past ASCII has more than one.
 machine[level 2] size of TEXT in bytes
@@ -92,16 +99,41 @@ machine[level 2] the number or text in TEXT
 // ---- the rest is def-lang
 
 // Waits for a visitor of the port PORT, and gives the address asked for, like "/bmi?weight=70".
-// Only a whole request for an address (`GET /...`) is answered; any other is closed.
+// A visitor that asks for no address gets its answer here, and the next one is waited for.
 // Example: the next request on port 8000
 def the next request on port PORT
     listen on port PORT
+    address is ""
+    repeat while address = ""
+        address is the address in what the next visitor asks
+    address
+
+// The address a request ASKED asks for, like "/bmi?weight=70", or "" when there is none. A request
+// ends with an empty line; one that does not end in 2 seconds is closed. Only `GET` is answered:
+// another method gets 405, a request longer than 8 KB 431, and an address not from `/` 400.
+// Example: the address in "GET /hello HTTP/1.1" (with its empty line)
+//          → "/hello"
+def the address in ASKED
     line is (letter with code 13) "" (letter with code 10)
-    ending is line "" line
-    asked is what the next visitor asks
-    repeat while not (both (asked starts with "GET /") and (asked contains ending))
-        asked is what the next visitor asks
-    (words of asked) # 2
+    whole is ASKED contains (line "" line)
+    address is ""
+    asked is words of ASKED
+    plain is "text/plain; charset=utf-8"
+    full is (size of ASKED in bytes) >= 8191
+    both (not whole) and full ?
+        respond "431 Request Header Fields Too Large" with "The request is too long." typed plain
+    both (not whole) and (not full) ?
+        close the visitor
+    whole ?
+        method is asked # 1
+        wanted is (asked # 2) if (count of asked) > 1 otherwise ""
+        method = "GET" ?
+            address is wanted if wanted starts with "/" otherwise ""
+            address = "" ?
+                respond "400 Bad Request" with "An address starts with /." typed plain
+        not (method = "GET") ?
+            respond "405 Method Not Allowed" with "Only GET is answered." typed plain
+    address
 
 // What NAME is in the address ADDRESS: a number or a text, empty if it is not there. What
 // follows the first `?` is `name=value` pairs with `&` between; the first pair for NAME counts.
@@ -141,12 +173,16 @@ def decoded TEXT
 def hex value of LETTER
     (position of (LETTER in lower case) in "0123456789abcdef") - 1
 
-// Answers the visitor with the status STATUS and BODY, of the type TYPE, and closes.
-// Example: respond "200 OK" with "<p>hi</p>" typed "text/html"
+// Answers the visitor with the status STATUS and BODY, of the type TYPE, and closes. A 405 says
+// which method is answered.
+// Example: respond "404 Not Found" with "<p>lost</p>" typed "text/html"
 def respond STATUS with BODY typed TYPE
     line is (letter with code 13) "" (letter with code 10)
-    head is ["HTTP/1.1 " STATUS, "Content-Type: " TYPE, "Content-Length: " (size of BODY in bytes), "Connection: close", "", ""]
-    write (head joined with line) to the visitor
+    head is ["HTTP/1.1 " STATUS, "Content-Type: " TYPE, "Content-Length: " (size of BODY in bytes)]
+    STATUS starts with "405" ?
+        add "Allow: GET" to head
+    add "Connection: close" to head
+    write ((head joined with line) "" line "" line) to the visitor
     write BODY to the visitor
     close the visitor
 

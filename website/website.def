@@ -24,11 +24,14 @@ use components/home
 use components/hello
 use components/bmi
 
-// Answers one request: the data the views ask for, or the page for any other address.
+// Answers one request: the data the views ask for, or the page for any other address. The page
+// shows the view for its address; one that no view has gets the page with 404, and the page shows
+// that it is lost. So does an address under /api/ that gives no data.
 def answer ADDRESS with PAGE
     path is first of (ADDRESS split by "?")
     body is PAGE
     type is "text/html; charset=utf-8"
+    status is "200 OK"
     data is a new table
     path = "/api/visit" ?
         data is the visit data
@@ -37,11 +40,40 @@ def answer ADDRESS with PAGE
     path = "/api/bmi" ?
         data is the bmi data for ADDRESS
     path starts with "/api/" ?
+        not (["/api/visit", "/api/hello", "/api/bmi"] contains path) ?
+            put "There is nothing at " path "." in data at "error"
+            status is "404 Not Found"
         body is data as json
         type is "application/json"
-    data has "error" ?
-        refuse body typed type
-    send body typed type
+    not (path starts with "/api/") ?
+        not ((the paths of PAGE) contains (the view path of path)) ?
+            status is "404 Not Found"
+    both (data has "error") and (status = "200 OK") ?
+        status is "400 Bad Request"
+    respond status with body typed type
+
+// The addresses the views of PAGE are for, from their `<view path="...">`, without `*`.
+// Example: the paths of "<view path=\"/\"></view><view path=\"*\"></view>"
+//          → ["/"]
+def the paths of PAGE
+    paths is []
+    marker is "<view path=" (letter with code 34)
+    pieces is PAGE split by marker
+    for each piece in pieces
+        end is position of (letter with code 34) in piece
+        path is part of piece from 1 to (end - 1)
+        both (both end > 1 and not (piece = first of pieces)) and not (path = "*") ?
+            add path to paths
+    paths
+
+// The path as the page reads it: without the slashes at its end, and `/` for none.
+// Example: the view path of "/hello/"
+//          → "/hello"
+def the view path of PATH
+    path is PATH
+    repeat while both (path ends with "/") and ((length of path) > 1)
+        path is part of path from 1 to ((length of path) - 1)
+    path
 
 page is the whole page
 port is (the environment "PORT" or else "8000") as a number
