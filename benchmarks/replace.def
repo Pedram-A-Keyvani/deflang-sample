@@ -1,0 +1,14 @@
+// Replacing in a long text: give it words joined by ", ".
+use lib/languages
+use lib/forms
+use lib/console
+use lib/math
+use lib/text
+use lib/lists
+
+def churn A0
+    swapped is A0 with "," replaced by "; "
+    say length of swapped
+
+give data
+churn data

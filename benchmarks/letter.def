@@ -1,0 +1,17 @@
+// Letters of many words, one by one: give it words joined by spaces.
+use lib/languages
+use lib/forms
+use lib/console
+use lib/math
+use lib/text
+use lib/lists
+
+def scan A0
+    found is 0
+    for each word in words of A0
+        found is found + code of (letter 2 of word)
+        found is found + length of (word trimmed)
+    say found
+
+give data
+scan data

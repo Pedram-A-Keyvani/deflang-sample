@@ -48,6 +48,13 @@ deflang build benchmarks/fib.def fib-app
 echo 35 | ./fib-app
 ```
 
+`words`, `count` and `letter` read words joined by spaces; `text` and `replace` read words joined
+by `, `. A text of a million words, for example:
+
+```console
+python3 -c "print(', '.join('w%d' % (i % 1000) for i in range(1000000)))" | ./text-app
+```
+
 ## The website
 
 ```console
