@@ -83,7 +83,7 @@ def a bet out of CHIPS
 
 def BET fits CHIPS
     false when not (BET is a whole number)
-    BET is between 0 and CHIPS
+    both BET >= 0 and BET <= CHIPS
 
 chips is 100
 deck is a new deck
