@@ -54,7 +54,7 @@ only [a few of its own](../deflang-c/README.md#keywords).
 | `given`, `gives` | [Writing a word](#writing-a-word) |
 | `cshared` | [Writing a word](#writing-a-word) |
 | `naming` | [Which word reads a line](#which-word-reads-a-line) |
-| `[level N]` | [Which word reads a line](#which-word-reads-a-line) |
+| `[a line]`, `[a step]`, `[a question]`, `[a sum]`, `[a product]`, `[level N]` | [Which word reads a line](#which-word-reads-a-line) |
 | `shared`, `use NAME from FILE` | [Shared names](#shared-names) |
 | `[for NAME in ...]`, `[literal NAME]` | [Arguments and flags](#arguments-and-flags) |
 | `answers` | [the compiler's README](../deflang-c/README.md#questions-answered-while-compiling) |
@@ -120,24 +120,29 @@ kernel, which is looked up while compiling.
 
 ## Which word reads a line
 
-A line is split first by its word of the lowest **level**, a number given with `[level N]`:
+A line is split by its loosest word first. A word says what it is read as, in brackets, from the
+loosest to the tightest:
 
 ```
-machine[level 3] A + B
-machine[level 4] A * B          // 2 + 3 * 4  is  2 + (3 * 4)
-machine length of TEXT          // no level: length of name + 1  is  (length of name) + 1
+kernel set[a line] NAME is VALUE
+machine[a step] say VALUE
+machine[a question] A = B
+machine[a sum] A + B
+machine[a product] A * B          // 2 + 3 * 4  is  2 + (3 * 4)
+machine length of TEXT            // says none: a phrase, so length of name + 1  is  (length of name) + 1
 ```
 
-1. A lower level splits first. Any number will do, `2.5` too.
-2. A word with no level is split after all that have one.
-3. On one level the line reads from the left (`a - b - c` is `(a - b) - c`), and a phrase that
+1. The loosest splits first: a line, a step, a question, a sum, a product, and last a phrase.
+2. Words read as the same go from the left (`a - b - c` is `(a - b) - c`), but a phrase that
    starts with a word takes all that follows it (`half of n squared` is `half of (n squared)`).
-4. Parentheses override all of it.
+3. Parentheses override all of it.
+4. `[level N]` puts a word between these, which are the levels 0 to 4: number-words reads
+   billion to hundred as 5 to 8, between a product and a phrase.
 
-The libraries use 0 for `is` and `for each`, 1 for `say`, `if`, `both` and text next to text, 2 for
-questions, 3 for `+ -`, 4 for `* /`, and 5 to 8 for billion down to hundred. If words from two
-files read a line equally well, that is an error naming both. `deflang read FILE` shows how each
-line was grouped.
+If words from two files read a line equally well, that is an error naming both. `deflang read FILE`
+shows how each line was grouped, `deflang words FILE` what each word is read as, and an error about
+a word given the wrong kind of value shows the grouping of its line. The [card](CARD.md) has all of
+it on one page, with the traps.
 
 `naming` before `machine` makes the first argument the name of a variable: the word gets the name as a
 text, and the name gets what the word gives. `give` is written that way.
