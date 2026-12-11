@@ -68,10 +68,20 @@ def what PLAYER against DEALER pays on BET
     paid (0 - BET) saying "The dealer wins." when (the total of PLAYER) < (the total of DEALER)
     paid 0 saying "A push: your bet comes back."
 
-// Says MESSAGE, and gives AMOUNT.
+// Says MESSAGE in the color of AMOUNT, and gives AMOUNT.
 def paid AMOUNT saying MESSAGE
-    say MESSAGE
+    say MESSAGE colored by AMOUNT
     AMOUNT
+
+// MESSAGE in the color of what the round pays, AMOUNT: green for a win, red for a loss, yellow when
+// the bet comes back. With NO_COLOR set, as it is.
+// Example: "You win." colored by 10
+//          → "You win." in green
+def MESSAGE colored by AMOUNT
+    MESSAGE when colors are off
+    MESSAGE in color "32" when AMOUNT > 0
+    MESSAGE in color "31" when AMOUNT < 0
+    MESSAGE in color "33"
 
 // Asks for a bet until it is a whole number from 0 to CHIPS.
 def a bet out of CHIPS
@@ -96,4 +106,4 @@ repeat while bet > 0
     chips is chips + (a round for bet from deck with chips chips)
     say "You have " chips " chips."
     bet is (a bet out of chips) if chips > 0 otherwise 0
-say "You leave with " chips " chips." if chips > 0 otherwise "You have no chips left."
+say ("You leave with " chips " chips.") colored by (chips - 100) if chips > 0 otherwise ("You have no chips left." colored by -1)
