@@ -62,9 +62,6 @@ def the result for WEIGHT and HEIGHT
     data
 
 def the verdict for BMI
-    verdict is "healthy"
-    is BMI < 18.5?
-        verdict is "underweight"
-    is BMI >= 25?
-        verdict is "overweight"
-    verdict
+    "underweight" when BMI < 18.5
+    "overweight" when BMI >= 25
+    "healthy"
