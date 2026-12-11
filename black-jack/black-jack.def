@@ -1,6 +1,7 @@
 // Blackjack against the dealer, for chips. Come closer to 21 than the dealer without going over.
 // A card counts its number, a jack, queen or king 10, an ace 1 or 11. Blackjack, 21 with the first
 // two cards, pays 3 to 2 (half a chip is rounded). The dealer draws until 17. A bet of 0 ends the game.
+// Cards are drawn in color: set NO_COLOR (`NO_COLOR=1 deflang run black-jack`) for plain text.
 use lib/languages
 use lib/forms
 use lib/console
@@ -18,7 +19,7 @@ use cards
 def a round for BET from DECK with CHIPS chips
     player is [a card drawn from DECK, a card drawn from DECK]
     dealer is [a card drawn from DECK, a card drawn from DECK]
-    say "Dealer: " (dealer # 1) " and a card face down"
+    say "Dealer: " (the face of (dealer # 1)) " " a card face down
     say "You: " (player shown)
     what blackjack pays on BET for player against dealer when either (player is a blackjack) or (dealer is a blackjack)
     bet is the bet after playing player for BET from DECK with CHIPS chips
@@ -41,7 +42,7 @@ def the bet after playing HAND for BET from DECK with CHIPS chips
         either move = "h" or doubling ?
             card is a card drawn from DECK
             add card to HAND
-            say "You draw " card ": " (HAND shown)
+            say "You draw " (the face of card) ": " (HAND shown)
         going is not (either (either move = "s" or doubling) or (the total of HAND) >= 21)
     bet
 
@@ -51,7 +52,7 @@ def the dealer plays HAND from DECK
     repeat while (the total of HAND) < 17
         card is a card drawn from DECK
         add card to HAND
-        say "Dealer draws " card ": " (HAND shown)
+        say "Dealer draws " (the face of card) ": " (HAND shown)
 
 // What a blackjack pays on BET, when one of the two hands has one.
 def what blackjack pays on BET for PLAYER against DEALER

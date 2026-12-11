@@ -8,6 +8,8 @@ use lib/text
 use lib/lists
 use lib/random
 use lib/joined
+use lib/console
+use lib/kinds
 
 // A deck of 52 cards: the thirteen ranks of each of the four suits, like "A♠" or "10♥".
 // Example: count of a new deck
@@ -65,8 +67,35 @@ def HAND is a blackjack
 def HAND is bust
     (the total of HAND) > 21
 
-// HAND as it is shown: its cards, and what they count for.
+// HAND as it is shown: its cards face up, and what they count for.
 // Example: ["A♠", "K♥"] shown
-//          → "A♠ K♥ (21)"
+//          → "A♠ K♥ (21)", each card drawn as a card
 def HAND shown
-    (HAND joined with " ") " (" (the total of HAND) ")"
+    faces is []
+    for each card in HAND : add (the face of card) to faces
+    (faces joined with " ") " (" (the total of HAND) ")"
+
+// CARD face up, as a white card: hearts and diamonds in red, spades and clubs in black. With the
+// environment variable NO_COLOR set, the card as it is.
+// Example: the face of "Q♥"
+//          → " Q♥ " in red on white
+def the face of CARD
+    CARD when colors are off
+    red is either (CARD ends with "♥") or (CARD ends with "♦")
+    (" " CARD " ") in color (("31" if red otherwise "30") ";107")
+
+// A card face down: its blue back.
+def a card face down
+    "??" when colors are off
+    " ?? " in color "37;44"
+
+// TEXT shown with the colors CODES of the terminal (like "31;107": red on white), in bold.
+// Example: "hi" in color "31"
+//          → "hi" in bold red
+def TEXT in color CODES
+    escape is letter with code 27
+    escape "[1;" CODES "m" TEXT "" escape "[0m"
+
+// Whether colors are turned off, as the environment variable NO_COLOR asks.
+def colors are off
+    not ((the environment "NO_COLOR") is nothing)
