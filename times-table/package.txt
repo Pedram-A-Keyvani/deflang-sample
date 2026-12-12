@@ -1,2 +1,2 @@
 start times-table.def
-needs github.com/Pedram-A-Keyvani/deflang-lib v0.4.1 as lib
+needs github.com/Pedram-A-Keyvani/deflang-lib v0.5.0 as lib
