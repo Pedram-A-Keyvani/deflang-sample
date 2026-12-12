@@ -4,7 +4,7 @@ Sample programs in def-lang, for the compiler in
 [deflang-c](https://github.com/Pedram-A-Keyvani/deflang-c) and the words in
 [deflang-lib](https://github.com/Pedram-A-Keyvani/deflang-lib).
 
-How an app is written, with the words of the library, is in the [guide](GUIDE.md), and the language on one page in the [card](CARD.md).
+How an app is written, with the words of the library, is in the [guide](GUIDE.md), and the language on one page in the [card](CARD.md). An AI writing def-lang should start with [AI.md](AI.md).
 
 | Sample | Shows |
 |---|---|
