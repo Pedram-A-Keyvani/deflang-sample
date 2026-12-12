@@ -3,6 +3,7 @@
 // two cards, pays 3 to 2 (half a chip is rounded). The dealer draws until 17. A bet of 0 ends the game.
 // Cards are drawn in color: set NO_COLOR (`NO_COLOR=1 deflang run black-jack`) for plain text.
 use lib/languages
+use lib/statements
 use lib/forms
 use lib/console
 use lib/comparison
@@ -14,58 +15,64 @@ use lib/kinds
 use lib/joined
 use cards
 
-// One round, for the bet BET with the cards of DECK: what the player wins, or loses as a negative
-// number. CHIPS are all the player has, for a double. The first rule that fits ends the round.
-def a round for BET from DECK with CHIPS chips
-    player is [a card drawn from DECK, a card drawn from DECK]
-    dealer is [a card drawn from DECK, a card drawn from DECK]
+// What the game has: the player's chips, and the cards left to draw.
+shared chips is 100
+shared deck is a new deck
+
+// One round, for the bet BET: what the player wins, or loses as a negative number. The first rule
+// that fits ends the round.
+def a round for BET
+    player is [a card drawn from deck, a card drawn from deck]
+    dealer is [a card drawn from deck, a card drawn from deck]
     say "Dealer: " (the face of (dealer # 1)) " " a card face down
     say "You: " (player shown)
-    what blackjack pays on BET for player against dealer when either (player is a blackjack) or (dealer is a blackjack)
-    bet is the bet after playing player for BET from DECK with CHIPS chips
+    (BET * (blackjack odds of player against dealer)) rounded when either (player is a blackjack) or (dealer is a blackjack)
+    bet is BET after player plays
     paid (0 - bet) saying "You went over 21." when player is bust
-    the dealer plays dealer from DECK
-    what player against dealer pays on bet
+    the dealer plays dealer
+    bet * (the odds of player against dealer)
 
-// The player's turn: hit, stand or double, until they stand, double, or reach 21. A double doubles
-// the bet and takes one card more. Gives the bet.
-def the bet after playing HAND for BET from DECK with CHIPS chips
+// The player's turn with HAND: hit, stand or double, until they stand, double, or reach 21. A
+// double doubles the bet BET, if the chips allow it, and takes one card more. Gives the bet.
+def BET after HAND plays
     bet is BET
     going is (the total of HAND) < 21
     repeat while going
-        doubles is both (count of HAND) = 2 and (BET * 2) <= CHIPS
+        doubles is both (count of HAND) = 2 and (BET * 2) <= chips
         say "h: hit, s: stand" (", d: double" if doubles otherwise "")
         give move
         move is ("" move) in lower case
         doubling is both move = "d" and doubles
         bet is BET * 2 if doubling otherwise bet
         either move = "h" or doubling ?
-            card is a card drawn from DECK
-            add card to HAND
-            say "You draw " (the face of card) ": " (HAND shown)
+            HAND draws a card saying "You draw"
         going is not (either (either move = "s" or doubling) or (the total of HAND) >= 21)
     bet
 
-// The dealer turns the hidden card over and draws until the hand counts 17 or more.
-def the dealer plays HAND from DECK
+// The dealer turns the hidden card of HAND over and draws until the hand counts 17 or more.
+def the dealer plays HAND
     say "Dealer: " (HAND shown)
-    repeat while (the total of HAND) < 17
-        card is a card drawn from DECK
-        add card to HAND
-        say "Dealer draws " (the face of card) ": " (HAND shown)
+    repeat while (the total of HAND) < 17 : HAND draws a card saying "Dealer draws"
 
-// What a blackjack pays on BET, when one of the two hands has one.
-def what blackjack pays on BET for PLAYER against DEALER
+// Draws a card from the deck into HAND, and says so after NOTE: "You draw 7♦: 7♦ 9♠ (16)".
+def HAND draws a card saying NOTE
+    card is a card drawn from deck
+    add card to HAND
+    say NOTE " " (the face of card) ": " (HAND shown)
+
+// What PLAYER wins against DEALER, as a share of the bet, when one of the two hands is a blackjack:
+// 1.5 (3 to 2), 0 when both are, or -1.
+def blackjack odds of PLAYER against DEALER
     say "Dealer: " (DEALER shown)
     paid 0 saying "Both have blackjack: your bet comes back." when both (PLAYER is a blackjack) and (DEALER is a blackjack)
-    paid ((BET * 3) / 2) rounded saying "Blackjack! It pays 3 to 2." when PLAYER is a blackjack
-    paid (0 - BET) saying "The dealer has blackjack."
+    paid 1.5 saying "Blackjack! It pays 3 to 2." when PLAYER is a blackjack
+    paid -1 saying "The dealer has blackjack."
 
-// What the hands pay on BET once the dealer has played.
-def what PLAYER against DEALER pays on BET
-    paid BET saying "The dealer went over 21: you win." when DEALER is bust
-    paid BET saying "You win." when (the total of PLAYER) > (the total of DEALER)
-    paid (0 - BET) saying "The dealer wins." when (the total of PLAYER) < (the total of DEALER)
+// What PLAYER wins against DEALER once the dealer has played, as a share of the bet: 1, 0 or -1.
+def the odds of PLAYER against DEALER
+    paid 1 saying "The dealer went over 21: you win." when DEALER is bust
+    paid 1 saying "You win." when (the total of PLAYER) > (the total of DEALER)
+    paid -1 saying "The dealer wins." when (the total of PLAYER) < (the total of DEALER)
     paid 0 saying "A push: your bet comes back."
 
 // Says MESSAGE in the color of AMOUNT, and gives AMOUNT.
@@ -96,14 +103,12 @@ def BET fits CHIPS
     false when not (BET is a whole number)
     both BET >= 0 and BET <= CHIPS
 
-chips is 100
-deck is a new deck
 say "Blackjack. You have " chips " chips."
 bet is a bet out of chips
 repeat while bet > 0
     deck is a new deck if (count of deck) < 15 otherwise deck
     say ""
-    chips is chips + (a round for bet from deck with chips chips)
+    chips is chips + (a round for bet)
     say "You have " chips " chips."
     bet is (a bet out of chips) if chips > 0 otherwise 0
 say ("You leave with " chips " chips.") colored by (chips - 100) if chips > 0 otherwise ("You have no chips left." colored by -1)
