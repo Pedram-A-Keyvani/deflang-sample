@@ -54,7 +54,7 @@ only [a few of its own](../deflang-c/README.md#keywords).
 | `given`, `gives` | [Writing a word](#writing-a-word) |
 | `cshared` | [Writing a word](#writing-a-word) |
 | `naming` | [Which word reads a line](#which-word-reads-a-line) |
-| `[a line]`, `[a step]`, `[a question]`, `[a sum]`, `[a product]`, `[level N]` | [Which word reads a line](#which-word-reads-a-line) |
+| `[inside NAMES]` | [Which word reads a line](#which-word-reads-a-line) |
 | `shared`, `use NAME from FILE` | [Shared names](#shared-names) |
 | `[for NAME in ...]`, `[literal NAME]` | [Arguments and flags](#arguments-and-flags) |
 | `answers` | [the compiler's README](../deflang-c/README.md#questions-answered-while-compiling) |
@@ -120,29 +120,27 @@ kernel, which is looked up while compiling.
 
 ## Which word reads a line
 
-A line is split by its loosest word first. A word says what it is read as, in brackets, from the
-loosest to the tightest:
+A word says nothing about how it groups. The compiler reads a line every way its words could
+group it, and keeps the one way where each word gets what it takes, in the shape its words have:
 
-```
-kernel set[a line] NAME is VALUE
-machine[a step] say VALUE
-machine[a question] A = B
-machine[a sum] A + B
-machine[a product] A * B          // 2 + 3 * 4  is  2 + (3 * 4)
-machine length of TEXT            // says none: a phrase, so length of name + 1  is  (length of name) + 1
-```
+1. A truth goes where a question is asked (`both`, `if`, `when`) or to a step like `say`, unless it
+   is one word or in brackets. `+ - * /` take numbers.
+2. `if ... otherwise` takes whole sides, and `both`, `either` and `not` whole questions.
+3. Signs and comparisons join whole phrases, `* /` before `+ -`, from the left: `2 + 3 * 4` is
+   `2 + (3 * 4)`, and `length of name + 1 > 2` is `((length of name) + 1) > 2`.
+4. A phrase that starts with a word takes all that follows it (`half of n squared` is
+   `half of (n squared)`); one with places at both ends reads from the left (`a minus b plus c` is
+   `(a minus b) plus c`).
+5. A comma closes all that came before it, as far as it can: `weight / height squared, rounded
+   to 1 place` rounds the whole division. Parentheses group a line any other way.
+6. Where the kinds cannot tell, a word says what it goes inside: number-words has
+   `COUNT hundred [inside thousand million billion]`.
 
-1. The loosest splits first: a line, a step, a question, a sum, a product, and last a phrase.
-2. Words read as the same go from the left (`a - b - c` is `(a - b) - c`), but a phrase that
-   starts with a word takes all that follows it (`half of n squared` is `half of (n squared)`).
-3. Parentheses override all of it.
-4. `[level N]` puts a word between these, which are the levels 0 to 4: number-words reads
-   billion to hundred as 5 to 8, between a product and a phrase.
-
-If words from two files read a line equally well, that is an error naming both. `deflang read FILE`
-shows how each line was grouped, `deflang words FILE` what each word is read as, and an error about
-a word given the wrong kind of value shows the grouping of its line. The [card](CARD.md) has all of
-it on one page, with the traps.
+A line that still reads two ways is an error that shows both readings; say which with brackets,
+a comma, or a name for a part. If words from two files read a line equally well, that is an error
+naming both. `deflang read FILE` shows how each line was grouped, and an error about a word given
+the wrong kind of value shows the grouping of its line. The [card](CARD.md) has all of it on one
+page, with the traps.
 
 `naming` before `machine` makes the first argument the name of a variable: the word gets the name as a
 text, and the name gets what the word gives. `give` is written that way.

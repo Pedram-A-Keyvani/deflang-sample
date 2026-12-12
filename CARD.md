@@ -48,21 +48,19 @@ and `hand` is a name of the body's own. A word cannot set what it was given.
 
 ## How a line is grouped
 
-A line is split by its loosest word first. Each word says which it is; one that says nothing is a
-phrase, the tightest:
+Words say nothing about grouping: a line is read the one way where every word gets what it takes.
 
-| Read as | Words | So |
-|---|---|---|
-| a line | `is`, `when`, `for each` | `x is a + b` is `x is (a + b)` |
-| a step | `say`, `give`, `if ... otherwise`, `both`, `either`, `not`, text next to text | `say "x: " x` is `say ("x: " x)` |
-| a question | `=`, `<`, `>=`, `contains`, `is between`, `has`, `at`, `rounded` | `n + 1 > 2` is `(n + 1) > 2` |
-| a sum | `+`, `-` | `a - b - c` is `(a - b) - c` |
-| a product | `*`, `/` | `a + b * c` is `a + (b * c)` |
-| a phrase | `count of`, `the total of`: every word you write | `count of names + 1` is `(count of names) + 1` |
+| Rule | So |
+|---|---|
+| a truth goes where a question is asked, or to a step | `say n + 1 > 2` is `say ((n + 1) > 2)` |
+| `if ... otherwise` takes whole sides; `both`, `either`, `not` whole questions | `both a > 1 and b < 2` is `both (a > 1) and (b < 2)` |
+| signs join whole phrases: `* /` before `+ -`, from the left | `count of names + 1` is `(count of names) + 1`; `a + b * c` is `a + (b * c)` |
+| a phrase that starts with a word takes all that follows | `say "x: " x` is `say ("x: " x)`; `half of n squared` is `half of (n squared)` |
+| one with places at both ends reads from the left | `a minus b plus c` is `(a minus b) plus c` |
+| a comma closes all before it, as far as it can | `w / h squared, rounded to 1 place` is `(w / (h squared)), rounded to 1 place` |
 
-A word says it in brackets (deflang-lib v0.5.0 on): `def[a question] VALUE is between LOW and HIGH`.
-Parentheses group a line any other way. `deflang read FILE` shows how each line was grouped, and
-an error about a word given the wrong kind of value shows it too:
+A line that still reads two ways is an error showing both. Parentheses group a line any other way.
+`deflang read FILE` shows how each line was grouped, and an error about a word given the wrong kind of value shows it too:
 
 ```
 shop.def, line 6: `count of ITEMS` does not take a whole number
@@ -91,5 +89,5 @@ shop.def, line 6: `count of ITEMS` does not take a whole number
 |---|---|
 | `deflang run APP` | build and run |
 | `deflang read FILE` | each line, grouped |
-| `deflang words FILE` | every word the file can use, where it is, and what it is read as |
+| `deflang words FILE` | every word the file can use, and where it is |
 | `deflang install APP` | fetch the packages its `package.txt` needs |

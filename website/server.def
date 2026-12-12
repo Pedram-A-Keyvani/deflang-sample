@@ -25,7 +25,7 @@ cshared
 
 // Listens on the port PORT of this computer, the first time it is asked.
 // Example: listen on port 8000
-machine[level 1] listen on port PORT
+machine listen on port PORT
     given int
         if (dl_listener >= 0) return;
         signal(SIGPIPE, SIG_IGN);
@@ -38,7 +38,7 @@ machine[level 1] listen on port PORT
 
 // Waits for the next visitor, and gives what it sent, up to the empty line that ends a request:
 // at most 8 KB, or what came in 2 seconds, so a silent visitor does not hold up the others.
-machine[level 2] what the next visitor asks
+machine what the next visitor asks
     given nothing, gives text
         if (dl_listener < 0) dl_error(where, "listen on a port first");
         if (dl_visitor >= 0) close(dl_visitor);
@@ -57,7 +57,7 @@ machine[level 2] what the next visitor asks
         return dl_text_new(asked, length);
 
 // Sends TEXT to the visitor, as it is.
-machine[level 1] write TEXT to the visitor
+machine write TEXT to the visitor
     given text
         for (size_t at = 0; dl_visitor >= 0 && at < TEXT->length;) {
             ssize_t sent = send(dl_visitor, TEXT->at + at, TEXT->length - at, 0);
@@ -67,7 +67,7 @@ machine[level 1] write TEXT to the visitor
 
 // Ends the answer: the visitor has all of it. What it sent that was not read (a request too long)
 // is read away first, for at most a fifth of a second: closing with it unread would lose the answer.
-machine[level 1] close the visitor
+machine close the visitor
     given nothing
         if (dl_visitor < 0) return;
         shutdown(dl_visitor, SHUT_WR);
@@ -78,12 +78,12 @@ machine[level 1] close the visitor
         close(dl_visitor), dl_visitor = -1;
 
 // How many bytes TEXT has: a letter past ASCII has more than one.
-machine[level 2] size of TEXT in bytes
+machine size of TEXT in bytes
     given text, gives int
         return (int64_t)TEXT->length;
 
 // The text of one byte, from 0 to 255: bytes of a letter past ASCII join into it.
-machine[level 2] the byte CODE
+machine the byte CODE
     given int, gives text
         char byte = (char)CODE;
         return dl_text_new(&byte, 1);
@@ -91,7 +91,7 @@ machine[level 2] the byte CODE
 // The number TEXT holds, or TEXT if it holds none.
 // Example: the number or text in "70"
 //          → 70
-machine[level 2] the number or text in TEXT
+machine the number or text in TEXT
     given text, gives int or float or text
         dl_value number;
         return dl_read_number(TEXT, &number) > 0 ? number : dl_keep(dl_of_text(TEXT));
@@ -154,7 +154,7 @@ def hung up
 // follows the first `?` is `name=value` pairs with `&` between; the first pair for NAME counts.
 // Example: "weight" asked in "/api/bmi?weight=70"
 //          → 70
-def[level 2] NAME asked in ADDRESS
+def NAME asked in ADDRESS
     mark is position of "?" in ADDRESS
     query is (part of ADDRESS from (mark + 1) to (length of ADDRESS)) if mark > 0 otherwise ""
     named is NAME "="
