@@ -86,9 +86,9 @@ def paid AMOUNT saying MESSAGE
 //          → "You win." in green
 def MESSAGE colored by AMOUNT
     MESSAGE when colors are off
-    MESSAGE in color "32" when AMOUNT > 0
-    MESSAGE in color "31" when AMOUNT < 0
-    MESSAGE in color "33"
+    MESSAGE in green when AMOUNT > 0
+    MESSAGE in red when AMOUNT < 0
+    MESSAGE in yellow
 
 // Asks for a bet until it is a whole number from 0 to CHIPS.
 def a bet out of CHIPS

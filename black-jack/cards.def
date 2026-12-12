@@ -10,6 +10,8 @@ use lib/random
 use lib/joined
 use lib/console
 use lib/kinds
+use lib/tables
+use lib/kernel as self
 
 // A deck of 52 cards: the thirteen ranks of each of the four suits, like "A♠" or "10♥".
 // Example: count of a new deck
@@ -81,18 +83,51 @@ def HAND shown
 //          → " Q♥ " in red on white
 def the face of CARD
     CARD when colors are off
-    red is either (CARD ends with "♥") or (CARD ends with "♦")
-    (" " CARD " ") in color (("31" if red otherwise "30") ";107")
+    (" " CARD " ") in red on white when either (CARD ends with "♥") or (CARD ends with "♦")
+    (" " CARD " ") in black on white
 
 // A card face down: its blue back.
 def a card face down
     "??" when colors are off
-    " ?? " in color "37;44"
+    " ?? " in white on blue
 
-// TEXT shown with the colors CODES of the terminal (like "31;107": red on white), in bold.
-// Example: "hi" in color "31"
-//          → "hi" in bold red
-def TEXT in color CODES
+// Each of COLORS on each of BACKGROUNDS: the codes of both.
+def COLORS on BACKGROUNDS
+    both is a new table
+    for each color in names of COLORS
+        both[color] is a new table
+        for each background in names of BACKGROUNDS
+            both[color][background] is (COLORS[color]) "" (BACKGROUNDS[background])
+    both
+
+// The colors the terminal has a name for: what it calls each, for text and for what is behind it.
+// They are looked up while compiling, so the app holds only the codes.
+self["colors"] is a new table
+self["colors"]["black"] is "30"
+self["colors"]["red"] is "31"
+self["colors"]["green"] is "32"
+self["colors"]["yellow"] is "33"
+self["colors"]["blue"] is "34"
+self["colors"]["white"] is "37"
+self["backgrounds"] is a new table
+self["backgrounds"]["blue"] is ";44"
+self["backgrounds"]["white"] is ";107"
+self["colors on"] is (self["colors"]) on (self["backgrounds"])
+
+// TEXT in bold in the color COLOR, one of the names above.
+// Example: "You win." in green
+//          → "You win." in bold green
+def TEXT in (COLOR as written)
+    TEXT with the codes self["colors"][COLOR]
+
+// TEXT in bold in the color COLOR, on BACKGROUND.
+// Example: " Q♥ " in red on white
+//          → " Q♥ " in bold red on white
+def TEXT in (COLOR as written) on (BACKGROUND as written)
+    TEXT with the codes self["colors on"][COLOR][BACKGROUND]
+
+// TEXT with the codes CODES of the terminal, which the colors above say for it.
+def TEXT with the codes CODES
     escape is letter with code 27
     escape "[1;" CODES "m" TEXT "" escape "[0m"
 
